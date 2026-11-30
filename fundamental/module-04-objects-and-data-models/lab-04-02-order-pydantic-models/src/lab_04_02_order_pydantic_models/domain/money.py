@@ -9,7 +9,10 @@ CENT = Decimal("0.01")
 DEFAULT_TAX = Decimal("0.16")
 
 
-def decimal_value(value: Decimal | int | str) -> Decimal:
+type MoneyInput = Decimal | int | str
+
+
+def decimal_value(value: MoneyInput) -> Decimal:
     """Convert exact inputs to finite Decimal values."""
     if isinstance(value, bool) or not isinstance(value, (Decimal, int, str)):
         raise InvalidMoneyError("Use a Decimal, integer or decimal string.")
@@ -22,7 +25,7 @@ def decimal_value(value: Decimal | int | str) -> Decimal:
     return result
 
 
-def money(value: Decimal | int | str) -> Decimal:
+def money(value: MoneyInput) -> Decimal:
     """Normalize nonnegative amounts to cents using ROUND_HALF_UP."""
     result = decimal_value(value)
     if result < 0:
@@ -35,7 +38,7 @@ def money(value: Decimal | int | str) -> Decimal:
         ) from error
 
 
-def rate(value: Decimal | int | str) -> Decimal:
+def rate(value: MoneyInput) -> Decimal:
     """Validate a fractional rate inclusively between zero and one."""
     result = decimal_value(value)
     if not 0 <= result <= 1:

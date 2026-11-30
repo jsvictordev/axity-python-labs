@@ -2,6 +2,7 @@ import importlib
 import runpy
 import shutil
 import sys
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -13,13 +14,15 @@ cli = importlib.import_module(MODULE)
 
 
 @pytest.fixture
-def lab_root(tmp_path, monkeypatch):
+def lab_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     shutil.copytree(cli.LAB_ROOT / "data", tmp_path / "data")
     monkeypatch.setattr(cli, "LAB_ROOT", tmp_path)
     return tmp_path
 
 
-def test_every_cli_option(lab_root, monkeypatch, capsys):
+def test_every_cli_option(
+    lab_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(
         "builtins.input",
         Mock(
@@ -75,7 +78,9 @@ def test_every_cli_option(lab_root, monkeypatch, capsys):
     assert (lab_root / "result.json").is_file()
 
 
-def test_cli_errors_keep_last_valid_order(lab_root, monkeypatch, capsys):
+def test_cli_errors_keep_last_valid_order(
+    lab_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     invalid = lab_root / "data" / "invalid_order.json"
     monkeypatch.setattr(
         "builtins.input",
@@ -98,7 +103,9 @@ def test_cli_errors_keep_last_valid_order(lab_root, monkeypatch, capsys):
     assert "inside this lab" in result and "OrderOut: 296.80 MXN" in result
 
 
-def test_cli_reports_domain_rejection(lab_root, monkeypatch, capsys):
+def test_cli_reports_domain_rejection(
+    lab_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     from lab_04_02_order_pydantic_models.domain.exceptions import InvalidOrderError
 
     monkeypatch.setattr(
@@ -116,14 +123,22 @@ def test_cli_reports_domain_rejection(lab_root, monkeypatch, capsys):
         (KeyboardInterrupt, 130, "Interrupted"),
     ],
 )
-def test_controlled_cli_exit(monkeypatch, capsys, error, code, text):
+def test_controlled_cli_exit(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    error: type[BaseException],
+    code: int,
+    text: str,
+) -> None:
     monkeypatch.setattr("builtins.input", Mock(side_effect=error))
     assert main() == code
     assert text in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("content", [None, "{}"])
-def test_startup_error_is_controlled(lab_root, capsys, content):
+def test_startup_error_is_controlled(
+    lab_root: Path, capsys: pytest.CaptureFixture[str], content: str | None
+) -> None:
     path = lab_root / "data" / "valid_order.json"
     if content is None:
         path.unlink()
@@ -135,7 +150,7 @@ def test_startup_error_is_controlled(lab_root, capsys, content):
     ) in capsys.readouterr().out
 
 
-def test_module_entry_point(monkeypatch):
+def test_module_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delitem(sys.modules, MODULE)
     monkeypatch.setattr("builtins.input", Mock(return_value="0"))
     with pytest.raises(SystemExit) as caught:

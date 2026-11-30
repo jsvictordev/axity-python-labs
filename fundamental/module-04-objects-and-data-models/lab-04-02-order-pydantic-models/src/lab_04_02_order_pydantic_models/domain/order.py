@@ -1,10 +1,10 @@
 """Order aggregate, lifecycle, and monetary calculations."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
-from typing import ClassVar
+from typing import ClassVar, NotRequired, TypedDict, Unpack
 
 from .customer import Customer
 from .enums import OrderStatus
@@ -14,9 +14,10 @@ from .exceptions import (
     OrderItemNotFoundError,
     OrderModificationNotAllowedError,
 )
-from .money import DEFAULT_TAX, ZERO, money, rate
+from .money import DEFAULT_TAX, ZERO, MoneyInput, money, rate
 from .order_item import OrderItem
 from .product import Product
+from .protocols import Clock
 from .validators import aware_datetime, currency_code, text, utc_now
 
 _TRANSITIONS = {
@@ -26,6 +27,11 @@ _TRANSITIONS = {
     OrderStatus.PAID: (OrderStatus.SHIPPED,),
     OrderStatus.SHIPPED: (OrderStatus.DELIVERED,),
 }
+
+
+class _ItemChanges(TypedDict):
+    quantity: NotRequired[int]
+    discount_rate: NotRequired[Decimal]
 
 
 @dataclass(frozen=True, eq=False)
@@ -38,12 +44,13 @@ class Order:
     currency: str = DEFAULT_CURRENCY
     tax_rate: Decimal = DEFAULT_TAX
     shipping_cost: Decimal = ZERO
-    clock: Callable[[], datetime] = field(default=utc_now, repr=False)
+    clock: Clock = field(default=utc_now, repr=False)
     status: OrderStatus = field(init=False, default=OrderStatus.DRAFT)
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
     _items: dict[str, OrderItem] = field(init=False, default_factory=dict, repr=False)
-    __hash__ = None
+    # Python's unhashable sentinel overrides object's callable signature.
+    __hash__ = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "id", text(self.id, "Order ID"))
@@ -60,7 +67,7 @@ class Order:
 
     def __eq__(self, other: object) -> bool:
         """Compare order IDs for this entity type."""
-        if type(other) is not type(self):
+        if not isinstance(other, Order) or type(other) is not type(self):
             return NotImplemented
         return self.id == other.id
 
@@ -180,7 +187,7 @@ class Order:
         self._touch()
         del self._items[item.product_id]
 
-    def _replace_item(self, product_id: str, **changes) -> None:
+    def _replace_item(self, product_id: str, **changes: Unpack[_ItemChanges]) -> None:
         self._require_draft()
         updated = replace(self.get_item(product_id), **changes)
         self._touch()
@@ -194,7 +201,7 @@ class Order:
         """Replace the discount of a line."""
         self._replace_item(product_id, discount_rate=discount_rate)
 
-    def update_shipping(self, cost: Decimal) -> None:
+    def update_shipping(self, cost: MoneyInput) -> None:
         """Set the shipping cost while the order is a draft."""
         self._require_draft()
         amount = money(cost)

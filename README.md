@@ -24,7 +24,7 @@ Cada módulo puede contener uno o varios laboratorios. Cada laboratorio se desar
 | 03 | Generador por lotes y context manager de temporización | `lab-03-02-batch-timer` |
 | [04. Objetos y modelos de datos](fundamental/module-04-objects-and-data-models/README.md) | Dataclass Order con cálculos y comparaciones | [`lab-04-01-order-dataclasses`](fundamental/module-04-objects-and-data-models/lab-04-01-order-dataclasses/README.md) |
 | 04 | Modelos Pydantic OrderIn/OrderOut y conversión a entidad | [`lab-04-02-order-pydantic-models`](fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models/README.md) |
-| 05. Tipado estático y calidad | Type hints, mypy y Ruff sobre código previo | `lab-05-01-static-typing` |
+| 05. Tipado estático y calidad | Tipado estático y controles de calidad sobre el Lab 04.02 | [Lab 05.01](fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models/docs/MODULE_05_STATIC_TYPING_AND_QUALITY.md) |
 | 05 | Configuración de pre-commit | `lab-05-02-precommit` |
 | 06. Librería estándar y E/S | Ingesta de CSV, métricas y exportación JSON | `lab-06-01-csv-metrics` |
 | 06 | Logging con distintos niveles | `lab-06-02-logging` |

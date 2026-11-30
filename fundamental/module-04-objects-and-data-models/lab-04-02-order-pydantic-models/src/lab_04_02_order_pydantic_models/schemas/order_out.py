@@ -29,7 +29,7 @@ class OrderOut(BaseModel):
     created_at: AwareDatetime
     updated_at: AwareDatetime
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def display_total(self) -> str:
         """Format the domain total for presentation."""

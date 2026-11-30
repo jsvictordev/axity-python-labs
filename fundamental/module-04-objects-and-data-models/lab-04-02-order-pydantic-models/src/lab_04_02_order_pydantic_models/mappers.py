@@ -1,16 +1,16 @@
 """Explicit mappings between external contracts and the order aggregate."""
 
-from collections.abc import Callable
-from datetime import datetime
+from typing import cast
 from uuid import uuid4
 
 from .domain.customer import Customer
 from .domain.order import Order
 from .domain.order_item import OrderItem
+from .domain.protocols import Clock, IDFactory
 from .domain.validators import utc_now
 from .schemas.customer import CustomerIn, CustomerOut
 from .schemas.order_in import OrderIn
-from .schemas.order_item import OrderItemIn, OrderItemOut
+from .schemas.order_item import Currency, OrderItemIn, OrderItemOut
 from .schemas.order_out import OrderOut
 
 
@@ -40,8 +40,8 @@ def order_item_in_to_entity(item: OrderItemIn) -> OrderItem:
 def order_in_to_entity(
     order_in: OrderIn,
     *,
-    id_factory: Callable[[], str] = new_order_id,
-    clock: Callable[[], datetime] = utc_now,
+    id_factory: IDFactory = new_order_id,
+    clock: Clock = utc_now,
 ) -> Order:
     """Create a draft and apply every line via domain rules."""
     order = Order(
@@ -65,7 +65,7 @@ def order_item_to_out(item: OrderItem) -> OrderItemOut:
         product_name=item.product_name,
         quantity=item.quantity,
         unit_price=item.unit_price,
-        currency=item.currency,
+        currency=cast(Currency, item.currency),
         discount_rate=item.discount_rate,
         subtotal=item.subtotal,
         discount_amount=item.discount_amount,
@@ -81,7 +81,7 @@ def order_to_out(order: Order) -> OrderOut:
         customer=CustomerOut(id=customer.id, name=customer.name, email=customer.email),
         items=tuple(order_item_to_out(item) for item in order),
         status=order.status,
-        currency=order.currency,
+        currency=cast(Currency, order.currency),
         item_count=order.item_count,
         total_quantity=order.total_quantity,
         subtotal=order.subtotal,

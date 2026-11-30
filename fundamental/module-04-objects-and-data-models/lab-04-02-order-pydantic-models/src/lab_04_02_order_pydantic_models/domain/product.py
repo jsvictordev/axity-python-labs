@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from .exceptions import DomainError
-from .money import money
+from .money import MoneyInput, money
 from .validators import currency_code, text
 
 
@@ -28,7 +28,7 @@ class Product:
         if type(self.active) is not bool:
             raise DomainError("Active must be a boolean.")
 
-    def reprice(self, unit_price: Decimal) -> None:
+    def reprice(self, unit_price: MoneyInput) -> None:
         """Change the catalog price after validating the new amount."""
         self.unit_price = money(unit_price)
 
