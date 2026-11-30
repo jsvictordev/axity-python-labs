@@ -1,0 +1,5 @@
+/downloads/
+/logs/
+.env
+coverage.xml
+junit.xml

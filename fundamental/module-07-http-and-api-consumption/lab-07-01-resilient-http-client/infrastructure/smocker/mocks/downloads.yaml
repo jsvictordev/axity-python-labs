@@ -1,0 +1,25 @@
+- request:
+    method: GET
+    path: /api/v1/downloads/catalog.csv
+  response:
+    status: 200
+    headers:
+      Content-Type: text/csv
+    body: 'id,name,price
+
+      PROD-001,Keyboard,100.00
+
+      PROD-002,Mouse,50.00
+
+      '
+- request:
+    method: GET
+    path: /api/v1/downloads/report.json
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"catalog": [{"id": "PROD-001", "name": "Keyboard", "price": "100.00",
+      "currency": "MXN"}, {"id": "PROD-002", "name": "Mouse", "price": "50.00", "currency":
+      "MXN"}, {"id": "PROD-003", "name": "USB Cable", "price": "12.50", "currency":
+      "MXN"}]}'

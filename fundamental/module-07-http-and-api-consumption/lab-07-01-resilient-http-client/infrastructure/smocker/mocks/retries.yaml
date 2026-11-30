@@ -1,0 +1,37 @@
+- request:
+    method: GET
+    path: /api/v1/scenarios/retry-success
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"status": "recovered_after_503"}'
+- request:
+    method: GET
+    path: /api/v1/scenarios/retry-success
+  response:
+    status: 503
+    headers:
+      Content-Type: application/json
+    body: '{"status": "temporary_failure"}'
+  context:
+    times: 2
+- request:
+    method: GET
+    path: /api/v1/scenarios/rate-limit
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"status": "recovered_after_429"}'
+- request:
+    method: GET
+    path: /api/v1/scenarios/rate-limit
+  response:
+    status: 429
+    headers:
+      Content-Type: application/json
+      Retry-After: '1'
+    body: '{"status": "slow_down"}'
+  context:
+    times: 1

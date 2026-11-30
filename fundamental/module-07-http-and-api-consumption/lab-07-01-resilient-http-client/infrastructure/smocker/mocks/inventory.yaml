@@ -1,0 +1,9 @@
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-001
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-001", "available": 24, "reserved": 3, "updated_at":
+      "2026-01-15T10:30:00-06:00"}'
