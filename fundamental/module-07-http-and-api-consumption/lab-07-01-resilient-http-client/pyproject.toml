@@ -1,0 +1,83 @@
+[project]
+name = "lab-07-01-resilient-http-client"
+version = "0.1.0"
+description = "Resilient HTTP Client and Streaming Downloads"
+authors = [
+    {name = "Victor R. Jose", email = "jsvictordev@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["httpx[http2]>=0.28,<1", "requests>=2.32,<3", "aiohttp>=3.12,<4", "PyYAML>=6,<7", "pydantic>=2.11,<3"]
+
+[project.scripts]
+http-client = "lab_07_01_resilient_http_client.main:main"
+
+[tool.poetry]
+packages = [{include = "lab_07_01_resilient_http_client", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "black (>=26.10.1,<27.0.0)",
+    "isort (>=9.0.2,<10.0.0)",
+    "ruff (>=0.17.6,<0.18.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "mypy (>=1.18,<3)",
+    "pyright (>=1.1.400,<2)",
+    "pre-commit (>=4,<5)",
+    "types-PyYAML>=6,<7", "types-requests>=2.32,<3", "pytest-asyncio>=1,<2", "respx>=0.22,<1"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "smocker: integration tests against the dedicated local Smocker instance",
+    "local_http: integration tests requiring an ephemeral localhost port"
+]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["lab_07_01_resilient_http_client"]
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+fail_under = 95
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+src_paths = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+strict = true
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "UP", "B", "SIM", "C4", "RUF"]

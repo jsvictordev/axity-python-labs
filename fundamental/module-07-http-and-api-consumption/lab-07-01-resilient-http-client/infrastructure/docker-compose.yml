@@ -1,0 +1,7 @@
+name: axity-lab-07-01
+services:
+  smocker:
+    image: ghcr.io/smocker-dev/smocker:0.19.0@sha256:ffd2a37f956af1b813397f5fe5698d0f13d4270affa881445289bbabc2274c40
+    ports:
+      - "127.0.0.1:${SMOCKER_SERVICE_PORT:-18080}:8080"
+      - "127.0.0.1:${SMOCKER_ADMIN_PORT:-18081}:8081"

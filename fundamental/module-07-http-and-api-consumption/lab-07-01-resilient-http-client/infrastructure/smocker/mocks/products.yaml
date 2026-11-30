@@ -1,0 +1,51 @@
+- request:
+    method: GET
+    path: /health
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"service": "axity-lab-07-01", "status": "ok"}'
+- request:
+    method: GET
+    path: /api/v1/products
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"items": [{"id": "PROD-001", "name": "Keyboard", "price": "100.00", "currency":
+      "MXN"}, {"id": "PROD-002", "name": "Mouse", "price": "50.00", "currency": "MXN"},
+      {"id": "PROD-003", "name": "USB Cable", "price": "12.50", "currency": "MXN"}],
+      "page": 1, "page_size": 10, "total_pages": 1}'
+- request:
+    method: GET
+    path: /api/v1/products/PROD-001
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"id": "PROD-001", "name": "Keyboard", "price": "100.00", "currency": "MXN"}'
+- request:
+    method: GET
+    path: /api/v1/products/PROD-002
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"id": "PROD-002", "name": "Mouse", "price": "50.00", "currency": "MXN"}'
+- request:
+    method: GET
+    path: /api/v1/products/PROD-003
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"id": "PROD-003", "name": "USB Cable", "price": "12.50", "currency": "MXN"}'
+- request:
+    method: GET
+    path: /api/v1/products/UNKNOWN
+  response:
+    status: 404
+    headers:
+      Content-Type: application/json
+    body: '{"error": "not_found"}'
