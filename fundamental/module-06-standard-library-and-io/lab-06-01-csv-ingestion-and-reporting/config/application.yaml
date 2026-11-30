@@ -1,0 +1,19 @@
+input:
+  directory: data/input
+  pattern: sales_valid.csv
+  encoding: utf-8-sig
+  delimiter: ","
+  recursive: false
+  allow_extra_columns: false
+output:
+  directory: output
+  report_filename: sales_report.json
+  rejected_filename: rejected_records.json
+  overwrite: false
+  pretty_print: true
+processing:
+  validation_mode: lenient
+  duplicate_policy: keep_first
+  allowed_currencies: [MXN, USD, EUR]
+  reporting_timezone: America/Mexico_City
+  ranking_limit: 5

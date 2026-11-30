@@ -26,7 +26,7 @@ Cada módulo puede contener uno o varios laboratorios. Cada laboratorio se desar
 | 04 | Modelos Pydantic OrderIn/OrderOut y conversión a entidad | [`lab-04-02-order-pydantic-models`](fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models/README.md) |
 | 05. Tipado estático y calidad | Tipado estático y controles de calidad sobre el Lab 04.02 | [Lab 05.01](fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models/docs/MODULE_05_STATIC_TYPING_AND_QUALITY.md) |
 | 05 | Configuración de pre-commit | `lab-05-02-precommit` |
-| 06. Librería estándar y E/S | Ingesta de CSV, métricas y exportación JSON | `lab-06-01-csv-metrics` |
+| 06. Librería estándar y E/S | Ingesta CSV, métricas, exportación JSON y logging estructurado | [`lab-06-01-csv-ingestion-and-reporting`](fundamental/module-06-standard-library-and-io/lab-06-01-csv-ingestion-and-reporting/README.md) |
 | 06 | Logging con distintos niveles | `lab-06-02-logging` |
 | 07. HTTP y consumo de APIs | Cliente HTTPX con reintentos y timeouts | `lab-07-01-http-client` |
 | 07 | Descarga por streaming a disco | `lab-07-02-http-streaming` |

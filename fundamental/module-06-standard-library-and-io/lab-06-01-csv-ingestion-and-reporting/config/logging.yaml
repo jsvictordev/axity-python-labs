@@ -1,0 +1,8 @@
+level: INFO
+format: json
+console_enabled: true
+file_enabled: true
+directory: logs
+filename: application.log
+max_bytes: 1048576
+backup_count: 3
