@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from .domain.exceptions import DomainError
 from .examples import AliasExample, DataQuantity, strict_example
@@ -41,7 +41,7 @@ AXITY PYTHON LABS · Order Validation with Pydantic
 13. Compare dataclasses, attrs and Pydantic
 0. Exit
 """
-SCHEMAS = {
+SCHEMAS: dict[str, type[BaseModel]] = {
     "customer": CustomerIn,
     "item": OrderItemIn,
     "input": OrderIn,
@@ -125,7 +125,7 @@ def main() -> int:
                         )
                         print(dump_json(model, by_alias=True))
                     case "13":
-                        print("Dataclass:", DataQuantity("2"))
+                        print("Dataclass:", DataQuantity("2"))  # type: ignore[arg-type]
                         print("attrs: a configured converter can normalize the value.")
                         print("Pydantic: validates and serializes the input contract.")
                     case _:

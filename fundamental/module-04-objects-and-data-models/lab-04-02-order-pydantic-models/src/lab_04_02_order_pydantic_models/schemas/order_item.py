@@ -11,12 +11,12 @@ Amount = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 Rate = Annotated[Decimal, Field(ge=0, le=1, allow_inf_nan=False)]
 
 
-def normalize_currency(value):
+def normalize_currency(value: object) -> object:
     """Normalize the wire value before literal validation."""
     return value.strip().upper() if isinstance(value, str) else value
 
 
-def require_exact_decimal_input(value):
+def require_exact_decimal_input(value: object) -> object:
     """Reject binary floats in favor of decimal strings."""
     if isinstance(value, float):
         raise PydanticCustomError(
@@ -40,7 +40,7 @@ class OrderItemIn(BaseModel):
 
     @field_validator("quantity", mode="before")
     @classmethod
-    def reject_boolean_quantity(cls, value):
+    def reject_boolean_quantity(cls, value: object) -> object:
         """Reject booleans even when callers request flexible coercion."""
         if isinstance(value, bool):
             raise PydanticCustomError("int_type", "Quantity must be an integer.")

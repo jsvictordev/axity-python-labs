@@ -3,7 +3,7 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 ![Poetry 2.5.1](https://img.shields.io/badge/Poetry-2.5.1-60A5FA)
 ![Pydantic 2.14.4](https://img.shields.io/badge/Pydantic-2.14.4-e92063)
-![111 pruebas](https://img.shields.io/badge/pruebas-111%20aprobadas-brightgreen)
+![112 pruebas](https://img.shields.io/badge/pruebas-112%20aprobadas-brightgreen)
 ![Cobertura 100,00 %](https://img.shields.io/badge/cobertura-100.00%25-brightgreen)
 
 ## 1. Información general
@@ -189,6 +189,7 @@ lab-04-02-order-pydantic-models/
 ├── poetry.lock
 ├── poetry.toml
 ├── pyproject.toml
+├── docs/MODULE_05_STATIC_TYPING_AND_QUALITY.md
 ├── data/
 │   ├── invalid_order.json
 │   ├── order_with_multiple_items.json
@@ -209,6 +210,7 @@ lab-04-02-order-pydantic-models/
 │   │   ├── order.py
 │   │   ├── order_item.py
 │   │   ├── product.py
+│   │   ├── protocols.py
 │   │   └── validators.py
 │   └── schemas/
 │       ├── __init__.py
@@ -283,7 +285,7 @@ poetry run pytest --cov=lab_04_02_order_pydantic_models --cov-branch \
 
 Usa `poetry run isort src tests` y `poetry run black src tests` para aplicar formato. Los hooks existentes de pre-commit solo seleccionan archivos del Lab 01.02, por lo que los controles directos validan este proyecto.
 
-Las pruebas parametrizan entradas y verifican códigos y ubicaciones de los errores. Usan fixtures, relojes deterministas, mocks y directorios temporales. Se registraron **111 pruebas aprobadas, 0 fallidas y 0 advertencias**, con **555/555 sentencias y 86/86 ramas**, para **100,00 % combinado**. El umbral obligatorio del informe es 95 %. Se obtuvieron las salidas locales en `htmlcov/` y `coverage.xml`.
+Las pruebas parametrizan entradas y verifican códigos y ubicaciones de los errores. Usan fixtures, relojes deterministas, mocks y directorios temporales. En la línea base del Módulo 04 se registraron **111 pruebas aprobadas, 0 fallidas y 0 advertencias**, con **555/555 sentencias y 86/86 ramas**, para **100,00 % combinado**. El umbral obligatorio del informe es 95 %. Se obtuvieron las salidas locales en `htmlcov/` y `coverage.xml`.
 
 ```mermaid
 pie showData
@@ -327,3 +329,19 @@ Las validaciones de transporte sirven para dar retroalimentación temprana, mien
 | Campo calculado | Propiedad incluida en la representación serializada |
 
 Separar los contratos del agregado permite ofrecer errores claros en la entrada y preservar reglas y precisión en el cálculo. El siguiente paso académico es el **Módulo 05 — Optional Static Typing and Code Quality**. [Índice del módulo](../README.md)
+
+## Módulo 05 — Static Typing and Code Quality
+
+El Lab 05.01 se implementa en este mismo proyecto. El refactoring anota producción y pruebas y aplica uniones monetarias, literales para modos, diccionarios tipados y protocolos para el reloj y la generación de identificadores. El cálculo de referencia sigue dando **296,80 MXN** y la CLI conserva sus opciones y contratos JSON.
+
+Las verificaciones locales del workflow aprobaron con **112 pruebas y 100 % de cobertura**, sin errores de mypy, Pyright ni Ruff. El workflow remoto queda pendiente de su primera ejecución en GitHub.
+
+```bash
+poetry run isort --check-only src tests
+poetry run black --check src tests
+poetry run ruff check src tests
+poetry run mypy src tests
+poetry run pyright
+```
+
+La configuración raíz agrega cuatro hooks para este laboratorio. El detalle del alcance, la instalación, las excepciones y la comparación con la línea base están en [Lab 05.01 · Tipado estático y calidad](docs/MODULE_05_STATIC_TYPING_AND_QUALITY.md).

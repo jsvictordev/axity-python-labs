@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
+from conftest import OrderFixture
 from lab_04_02_order_pydantic_models.domain.enums import OrderStatus
 from lab_04_02_order_pydantic_models.domain.exceptions import DomainError
 from lab_04_02_order_pydantic_models.examples import (
@@ -39,7 +40,9 @@ from lab_04_02_order_pydantic_models.serialization import (
         ("extra", True, "extra_forbidden"),
     ],
 )
-def test_customer_errors(payload, field, value, code):
+def test_customer_errors(
+    payload: OrderFixture, field: str, value: object, code: str
+) -> None:
     customer = payload["customer"] | {field: value}
     with pytest.raises(ValidationError) as caught:
         CustomerIn.model_validate(customer)
@@ -49,7 +52,7 @@ def test_customer_errors(payload, field, value, code):
     )
 
 
-def test_customer_required_and_normalized():
+def test_customer_required_and_normalized() -> None:
     with pytest.raises(ValidationError) as caught:
         CustomerIn.model_validate({})
     assert {entry["loc"][0] for entry in caught.value.errors()} == {
@@ -86,7 +89,9 @@ def test_customer_required_and_normalized():
         ("total", 20, "extra_forbidden"),
     ],
 )
-def test_line_errors_are_structured(payload, field, value, code):
+def test_line_errors_are_structured(
+    payload: OrderFixture, field: str, value: object, code: str
+) -> None:
     payload["items"][0][field] = value
     with pytest.raises(ValidationError) as caught:
         validate_dict(payload)
@@ -94,14 +99,14 @@ def test_line_errors_are_structured(payload, field, value, code):
     assert entry["loc"] == ("items", 0, field) and entry["type"] == code
 
 
-def test_boolean_quantity_stays_invalid_in_flexible_mode(payload):
+def test_boolean_quantity_stays_invalid_in_flexible_mode(payload: OrderFixture) -> None:
     payload["items"][0]["quantity"] = True
     with pytest.raises(ValidationError) as caught:
         validate_dict(payload, strict=False)
     assert caught.value.errors()[0]["type"] == "int_type"
 
 
-def test_line_decimals_and_normalization(payload):
+def test_line_decimals_and_normalization(payload: OrderFixture) -> None:
     line = OrderItemIn.model_validate(
         payload["items"][0]
         | {
@@ -118,15 +123,17 @@ def test_line_decimals_and_normalization(payload):
     "field",
     ["id", "status", "created_at", "updated_at", "total", "subtotal", "tax_amount"],
 )
-def test_order_creation_rejects_output_fields(payload, field):
+def test_order_creation_rejects_output_fields(
+    payload: OrderFixture, field: str
+) -> None:
     with pytest.raises(ValidationError) as caught:
-        validate_dict(payload | {field: "test"})
+        validate_dict(dict(payload) | {field: "test"})
     assert caught.value.errors()[0]["loc"] == (field,)
     assert caught.value.errors()[0]["type"] == "extra_forbidden"
 
 
-def test_order_defaults_and_nested_contracts(payload):
-    dto = validate_dict({key: payload[key] for key in ("customer", "items")})
+def test_order_defaults_and_nested_contracts(payload: OrderFixture) -> None:
+    dto = validate_dict({"customer": payload["customer"], "items": payload["items"]})
     assert isinstance(dto.customer, CustomerIn) and isinstance(dto.items, tuple)
     assert isinstance(dto.items[0], OrderItemIn)
     assert dto.currency == "MXN" and dto.tax_rate == Decimal("0.16")
@@ -144,14 +151,21 @@ def test_order_defaults_and_nested_contracts(payload):
         ({"shipping_cost": 0.15}, ("shipping_cost",), "decimal_string"),
     ],
 )
-def test_order_cross_validation(payload, change, location, code):
+def test_order_cross_validation(
+    payload: OrderFixture,
+    change: dict[str, object],
+    location: tuple[str | int, ...],
+    code: str,
+) -> None:
     with pytest.raises(ValidationError) as caught:
-        validate_dict(payload | change)
+        validate_dict(dict(payload) | change)
     entry = caught.value.errors()[0]
     assert entry["loc"] == location and entry["type"] == code
 
 
-def test_validation_report_excludes_inputs_and_raw_context(payload):
+def test_validation_report_excludes_inputs_and_raw_context(
+    payload: OrderFixture,
+) -> None:
     payload["currency"] = "USD"
     with pytest.raises(ValidationError) as caught:
         validate_dict(payload)
@@ -167,14 +181,14 @@ def test_validation_report_excludes_inputs_and_raw_context(payload):
     )
 
 
-def test_strict_python_and_json(payload, output):
+def test_strict_python_and_json(payload: OrderFixture, output: OrderOut) -> None:
     assert strict_example() == (2, "int_type")
     assert FlexibleQuantity.model_validate({"quantity": "2"}).quantity == 2
     assert StrictQuantity.model_validate({"quantity": 2}).quantity == 2
     with pytest.raises(ValidationError):
         FlexibleQuantity.model_validate({"quantity": "2"}, strict=True)
     with pytest.raises(ValidationError) as caught:
-        validate_dict(payload | {"items": tuple(payload["items"])}, strict=True)
+        validate_dict(dict(payload) | {"items": tuple(payload["items"])}, strict=True)
     assert ("items", 0, "unit_price") in {item["loc"] for item in caught.value.errors()}
     with pytest.raises(ValidationError) as caught:
         validate_json(json.dumps(payload), strict=True)
@@ -182,7 +196,7 @@ def test_strict_python_and_json(payload, output):
     assert validate_json(json.dumps(payload)).items[0].unit_price == Decimal(100)
     assert strict_example(2) == (2, None)
     for annotation, wire in ((Decimal, "100.00"), (datetime, "2026-01-01T12:00:00Z")):
-        adapter = TypeAdapter(annotation)
+        adapter: TypeAdapter[Decimal | datetime] = TypeAdapter(annotation)
         assert isinstance(
             adapter.validate_json(json.dumps(wire), strict=True), annotation
         )
@@ -196,7 +210,7 @@ def test_strict_python_and_json(payload, output):
     )
 
 
-def test_alias_round_trip():
+def test_alias_round_trip() -> None:
     external = {"productId": "P1", "unitPrice": "3.25"}
     model = AliasExample.model_validate(external)
     assert model.model_dump() == {"product_id": "P1", "unit_price": Decimal("3.25")}
@@ -204,21 +218,38 @@ def test_alias_round_trip():
     assert AliasExample.model_validate(model.model_dump()) == model
 
 
-def test_schema_modes_have_constraints_and_nested_defs():
-    assert "email" in json_schema(CustomerIn)["required"]
+def test_schema_modes_have_constraints_and_nested_defs() -> None:
+    customer_required = json_schema(CustomerIn)["required"]
+    assert isinstance(customer_required, list) and "email" in customer_required
     item = json_schema(OrderItemIn)
-    assert item["properties"]["quantity"]["exclusiveMinimum"] == 0
-    assert "unit_price" in item["required"]
+    item_fields, item_required = item["properties"], item["required"]
+    assert (
+        isinstance(item_fields, dict)
+        and item_fields["quantity"]["exclusiveMinimum"] == 0
+    )
+    assert isinstance(item_required, list) and "unit_price" in item_required
     incoming = json_schema(OrderIn)
     assert incoming["additionalProperties"] is False
-    assert incoming["properties"]["items"]["minItems"] == 1
-    assert {"CustomerIn", "OrderItemIn"} <= set(incoming["$defs"])
-    assert "display_total" not in json_schema(OrderOut)["properties"]
-    computed = json_schema(OrderOut, serialization=True)["properties"]["display_total"]
-    assert computed["readOnly"] is True
+    incoming_fields, definitions = incoming["properties"], incoming["$defs"]
+    assert (
+        isinstance(incoming_fields, dict) and incoming_fields["items"]["minItems"] == 1
+    )
+    assert (
+        isinstance(definitions, dict)
+        and {"CustomerIn", "OrderItemIn"} <= definitions.keys()
+    )
+    validation_fields = json_schema(OrderOut)["properties"]
+    assert (
+        isinstance(validation_fields, dict) and "display_total" not in validation_fields
+    )
+    serialization_fields = json_schema(OrderOut, serialization=True)["properties"]
+    assert (
+        isinstance(serialization_fields, dict)
+        and serialization_fields["display_total"]["readOnly"] is True
+    )
 
 
-def test_mapper_preserves_domain_totals(payload):
+def test_mapper_preserves_domain_totals(payload: OrderFixture) -> None:
     dto = validate_dict(payload)
     before = dto.model_dump()
     instant = datetime(2026, 1, 1, 12, tzinfo=UTC)
@@ -250,7 +281,7 @@ def test_mapper_preserves_domain_totals(payload):
     assert output.display_total == "296.80 MXN" and dto.model_dump() == before
 
 
-def test_duplicates_and_domain_errors_propagate(payload):
+def test_duplicates_and_domain_errors_propagate(payload: OrderFixture) -> None:
     dto = validate_dict(payload)
     repeated = dto.model_copy(update={"items": (dto.items[0], dto.items[0])})
     order = order_in_to_entity(repeated)
@@ -261,3 +292,21 @@ def test_duplicates_and_domain_errors_propagate(payload):
         order_in_to_entity(invalid)
     with pytest.raises(DomainError):
         order_in_to_entity(dto, id_factory=lambda: "")
+
+
+def test_structural_dependencies_accept_callable_objects(payload: OrderFixture) -> None:
+    instant = datetime(2026, 1, 1, tzinfo=UTC)
+
+    class FixedClock:
+        def __call__(self) -> datetime:
+            return instant
+
+    class FixedID:
+        def __call__(self) -> str:
+            return "ORD-STRUCTURAL"
+
+    order = order_in_to_entity(
+        validate_dict(payload), id_factory=FixedID(), clock=FixedClock()
+    )
+    assert order.id == "ORD-STRUCTURAL"
+    assert order.created_at == order.updated_at == instant

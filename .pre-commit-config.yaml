@@ -1,0 +1,51 @@
+repos:
+  - repo: local
+    hooks:
+      - id: isort
+        name: isort - Ordenar imports
+        entry: fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.venv/bin/isort
+        language: system
+        files: ^fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.*\.py$
+        pass_filenames: true
+
+      - id: black
+        name: black - Formatear Python
+        entry: fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.venv/bin/black
+        language: system
+        files: ^fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.*\.py$
+        pass_filenames: true
+
+      - id: ruff
+        name: ruff - Validar PEP 8
+        entry: fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.venv/bin/ruff check
+        language: system
+        files: ^fundamental/module-01-environment-and-tools/lab-01-02-precommit-pep8/.*\.py$
+        pass_filenames: true
+
+      - id: lab-04-02-isort
+        name: Lab 04.02 - isort
+        entry: poetry -C fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models run isort --check-only src tests
+        language: system
+        pass_filenames: false
+        files: &lab-04-02 ^fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models/(?:src/|tests/|pyproject\.toml$|poetry\.(?:lock|toml)$)
+
+      - id: lab-04-02-black
+        name: Lab 04.02 - Black
+        entry: poetry -C fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models run black --check src tests
+        language: system
+        pass_filenames: false
+        files: *lab-04-02
+
+      - id: lab-04-02-ruff
+        name: Lab 04.02 - Ruff
+        entry: poetry -C fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models run ruff check src tests
+        language: system
+        pass_filenames: false
+        files: *lab-04-02
+
+      - id: lab-04-02-mypy
+        name: Lab 04.02 - mypy
+        entry: poetry -C fundamental/module-04-objects-and-data-models/lab-04-02-order-pydantic-models run mypy src tests
+        language: system
+        pass_filenames: false
+        files: *lab-04-02
