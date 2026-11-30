@@ -1,0 +1,37 @@
+{
+  "customer": {
+    "id": "CUST-001",
+    "name": "Demo Customer",
+    "email": "customer@example.com"
+  },
+  "items": [
+    {
+      "product_id": "PROD-001",
+      "sku": "SKU-001",
+      "product_name": "Mechanical Keyboard",
+      "quantity": 2,
+      "unit_price": "100.00",
+      "currency": "MXN",
+      "discount_rate": "0.10"
+    },
+    {
+      "product_id": "PROD-002",
+      "sku": "SKU-002",
+      "product_name": "USB Mouse",
+      "quantity": 1,
+      "unit_price": "50.00",
+      "currency": "MXN"
+    },
+    {
+      "product_id": "PROD-003",
+      "sku": "SKU-003",
+      "product_name": "USB Cable",
+      "quantity": 3,
+      "unit_price": "12.50",
+      "discount_rate": "0.25"
+    }
+  ],
+  "currency": "MXN",
+  "tax_rate": "0.16",
+  "shipping_cost": "30.00"
+}
