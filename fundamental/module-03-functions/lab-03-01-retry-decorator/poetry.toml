@@ -1,0 +1,4 @@
+[virtualenvs]
+in-project = true
+[project.scripts]
+retry-demo = "lab_03_01_retry_decorator.main:main"

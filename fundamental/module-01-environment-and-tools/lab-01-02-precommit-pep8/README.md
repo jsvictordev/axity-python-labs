@@ -20,7 +20,7 @@ El laboratorio permite identificar y corregir infracciones de las convenciones P
 | Poetry | Gestión de dependencias y entornos virtuales |
 | pre-commit | Ejecución automática de validaciones antes de un commit |
 | Black | Formateo automático del código |
-| isort | Ordenamiento de importaciones |
+| isort | Ordenamiento de importaciones | 
 | Ruff | Análisis estático y detección de problemas de calidad |
 | Git | Control de versiones |
 
