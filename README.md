@@ -28,7 +28,7 @@ Cada módulo puede contener uno o varios laboratorios. Cada laboratorio se desar
 | 05 | Configuración de pre-commit | `lab-05-02-precommit` |
 | 06. Librería estándar y E/S | Ingesta CSV, métricas, exportación JSON y logging estructurado | [`lab-06-01-csv-ingestion-and-reporting`](fundamental/module-06-standard-library-and-io/lab-06-01-csv-ingestion-and-reporting/README.md) |
 | 06 | Logging con distintos niveles | `lab-06-02-logging` |
-| 07. HTTP y consumo de APIs | Cliente HTTPX con reintentos y timeouts | `lab-07-01-http-client` |
+| 07. HTTP y consumo de APIs | HTTPX resiliente, streaming y simulación con Smocker | [`lab-07-01-resilient-http-client`](fundamental/module-07-http-and-api-consumption/lab-07-01-resilient-http-client/README.md) |
 | 07 | Descarga por streaming a disco | `lab-07-02-http-streaming` |
 
 ### Intermediate Level

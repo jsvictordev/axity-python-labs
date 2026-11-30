@@ -1,0 +1,23 @@
+http:
+  base_url: http://127.0.0.1:18080
+  http2: true
+  verify_tls: true
+  timeout: {connect: 3.0, read: 10.0, write: 10.0, pool: 3.0}
+  limits: {max_connections: 20, max_keepalive_connections: 10, keepalive_expiry: 30.0}
+retry:
+  max_attempts: 4
+  initial_delay: 0.5
+  backoff_factor: 2.0
+  max_delay: 10.0
+  jitter: true
+  respect_retry_after: true
+  max_elapsed_seconds: 30.0
+  retryable_status_codes: [408, 429, 500, 502, 503, 504]
+streaming:
+  chunk_size: 65536
+  max_file_size_bytes: 104857600
+  output_directory: downloads
+  overwrite: false
+max_concurrency: 5
+log_level: INFO
+admin_url: http://127.0.0.1:18081
