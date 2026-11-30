@@ -5,3 +5,7 @@
 **/.mypy_cache/
 *.py[cod]
 .DS_Store
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
