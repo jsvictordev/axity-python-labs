@@ -1,0 +1,77 @@
+[project]
+name = "lab-06-01-csv-ingestion-and-reporting"
+version = "0.1.0"
+description = "Sales Data Ingestion and Reporting"
+authors = [
+    {name = "Victor R. Jose", email = "jsvictordev@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["PyYAML>=6,<7"]
+
+[project.scripts]
+sales-report = "lab_06_01_csv_ingestion_and_reporting.main:main"
+
+[tool.poetry]
+packages = [{include = "lab_06_01_csv_ingestion_and_reporting", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "black (>=26.10.1,<27.0.0)",
+    "isort (>=9.0.2,<10.0.0)",
+    "ruff (>=0.17.6,<0.18.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "mypy (>=1.18,<3)",
+    "pyright (>=1.1.400,<2)",
+    "pre-commit (>=4,<5)",
+    "types-PyYAML>=6,<7"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["lab_06_01_csv_ingestion_and_reporting"]
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+fail_under = 95
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+src_paths = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+strict = true
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "UP", "B", "SIM", "C4", "RUF"]

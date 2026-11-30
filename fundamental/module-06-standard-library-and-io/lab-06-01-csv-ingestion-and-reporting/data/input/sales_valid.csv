@@ -1,0 +1,4 @@
+sale_id,order_id,sale_date,timezone,store_id,store_name,product_id,product_name,category,quantity,unit_price,discount_rate,currency,payment_method
+SALE-001,ORD-001,2026-01-15T10:30:00,America/Mexico_City,STORE-001,Oaxaca,PROD-001,Keyboard,Electronics,2,100.00,0.10,MXN,CARD
+SALE-002,ORD-002,2026-01-15T11:00:00,America/Mexico_City,STORE-001,Oaxaca,PROD-002,Mouse,Electronics,1,50.00,0.00,MXN,CASH
+SALE-003,ORD-003,2026-01-15T12:00:00,America/Mexico_City,STORE-002,Puebla,PROD-003,Chair,Furniture,3,200.00,0.05,MXN,CARD

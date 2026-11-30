@@ -1,0 +1,305 @@
+{
+  "groupings": {
+    "category": {
+      "Electronics": {
+        "MXN": {
+          "average_order_value": "115.00",
+          "average_record_value": "115.00",
+          "average_unit_value": "76.67",
+          "discount_amount": "20.00",
+          "gross_amount": "250.00",
+          "maximum_record_value": "180.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "230.00",
+          "records": 2,
+          "unique_orders": 2,
+          "units": 3
+        }
+      },
+      "Furniture": {
+        "MXN": {
+          "average_order_value": "570.00",
+          "average_record_value": "570.00",
+          "average_unit_value": "190.00",
+          "discount_amount": "30.00",
+          "gross_amount": "600.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "570.00",
+          "net_amount": "570.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 3
+        }
+      }
+    },
+    "day": {
+      "2026-01-15": {
+        "MXN": {
+          "average_order_value": "266.67",
+          "average_record_value": "266.67",
+          "average_unit_value": "133.33",
+          "discount_amount": "50.00",
+          "gross_amount": "850.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "800.00",
+          "records": 3,
+          "unique_orders": 3,
+          "units": 6
+        }
+      }
+    },
+    "month": {
+      "2026-01": {
+        "MXN": {
+          "average_order_value": "266.67",
+          "average_record_value": "266.67",
+          "average_unit_value": "133.33",
+          "discount_amount": "50.00",
+          "gross_amount": "850.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "800.00",
+          "records": 3,
+          "unique_orders": 3,
+          "units": 6
+        }
+      }
+    },
+    "payment_method": {
+      "CARD": {
+        "MXN": {
+          "average_order_value": "375.00",
+          "average_record_value": "375.00",
+          "average_unit_value": "150.00",
+          "discount_amount": "50.00",
+          "gross_amount": "800.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "180.00",
+          "net_amount": "750.00",
+          "records": 2,
+          "unique_orders": 2,
+          "units": 5
+        }
+      },
+      "CASH": {
+        "MXN": {
+          "average_order_value": "50.00",
+          "average_record_value": "50.00",
+          "average_unit_value": "50.00",
+          "discount_amount": "0.00",
+          "gross_amount": "50.00",
+          "maximum_record_value": "50.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "50.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 1
+        }
+      }
+    },
+    "product": {
+      "PROD-001": {
+        "MXN": {
+          "average_order_value": "180.00",
+          "average_record_value": "180.00",
+          "average_unit_value": "90.00",
+          "discount_amount": "20.00",
+          "gross_amount": "200.00",
+          "maximum_record_value": "180.00",
+          "minimum_record_value": "180.00",
+          "net_amount": "180.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 2
+        }
+      },
+      "PROD-002": {
+        "MXN": {
+          "average_order_value": "50.00",
+          "average_record_value": "50.00",
+          "average_unit_value": "50.00",
+          "discount_amount": "0.00",
+          "gross_amount": "50.00",
+          "maximum_record_value": "50.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "50.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 1
+        }
+      },
+      "PROD-003": {
+        "MXN": {
+          "average_order_value": "570.00",
+          "average_record_value": "570.00",
+          "average_unit_value": "190.00",
+          "discount_amount": "30.00",
+          "gross_amount": "600.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "570.00",
+          "net_amount": "570.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 3
+        }
+      }
+    },
+    "store": {
+      "STORE-001": {
+        "MXN": {
+          "average_order_value": "115.00",
+          "average_record_value": "115.00",
+          "average_unit_value": "76.67",
+          "discount_amount": "20.00",
+          "gross_amount": "250.00",
+          "maximum_record_value": "180.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "230.00",
+          "records": 2,
+          "unique_orders": 2,
+          "units": 3
+        }
+      },
+      "STORE-002": {
+        "MXN": {
+          "average_order_value": "570.00",
+          "average_record_value": "570.00",
+          "average_unit_value": "190.00",
+          "discount_amount": "30.00",
+          "gross_amount": "600.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "570.00",
+          "net_amount": "570.00",
+          "records": 1,
+          "unique_orders": 1,
+          "units": 3
+        }
+      }
+    },
+    "year": {
+      "2026": {
+        "MXN": {
+          "average_order_value": "266.67",
+          "average_record_value": "266.67",
+          "average_unit_value": "133.33",
+          "discount_amount": "50.00",
+          "gross_amount": "850.00",
+          "maximum_record_value": "570.00",
+          "minimum_record_value": "50.00",
+          "net_amount": "800.00",
+          "records": 3,
+          "unique_orders": 3,
+          "units": 6
+        }
+      }
+    }
+  },
+  "metadata": {
+    "execution_id": "EXEC-001",
+    "generated_at": "2026-01-16T00:00:00+00:00",
+    "reporting_timezone": "America/Mexico_City",
+    "schema_version": "1.0"
+  },
+  "metrics": {
+    "total_units": 6,
+    "totals_by_currency": {
+      "MXN": {
+        "average_order_value": "266.67",
+        "average_record_value": "266.67",
+        "average_unit_value": "133.33",
+        "discount_amount": "50.00",
+        "gross_amount": "850.00",
+        "maximum_record_value": "570.00",
+        "minimum_record_value": "50.00",
+        "net_amount": "800.00",
+        "records": 3,
+        "unique_orders": 3,
+        "units": 6
+      }
+    },
+    "unique_orders": 3,
+    "unique_products": 3,
+    "unique_stores": 2
+  },
+  "processing": {
+    "accepted_records": 3,
+    "duplicate_records": 0,
+    "duration_seconds": 0.5,
+    "execution_id": "EXEC-001",
+    "file_errors": [],
+    "finished_at": "2026-01-16T00:00:00+00:00",
+    "rejected_records": 0,
+    "source_files": [
+      "data/input/sales_valid.csv"
+    ],
+    "started_at": "2026-01-16T00:00:00+00:00",
+    "status": "SUCCESS",
+    "total_records": 3,
+    "warnings": 0
+  },
+  "rankings": {
+    "categories_by_units": [
+      {
+        "key": "Electronics",
+        "value": 3
+      },
+      {
+        "key": "Furniture",
+        "value": 3
+      }
+    ],
+    "payment_methods_by_records": [
+      {
+        "key": "CARD",
+        "value": 2
+      },
+      {
+        "key": "CASH",
+        "value": 1
+      }
+    ],
+    "products_by_net": {
+      "MXN": [
+        {
+          "key": "PROD-003",
+          "value": "570.00"
+        },
+        {
+          "key": "PROD-001",
+          "value": "180.00"
+        },
+        {
+          "key": "PROD-002",
+          "value": "50.00"
+        }
+      ]
+    },
+    "products_by_units": [
+      {
+        "key": "PROD-003",
+        "value": 3
+      },
+      {
+        "key": "PROD-001",
+        "value": 2
+      },
+      {
+        "key": "PROD-002",
+        "value": 1
+      }
+    ],
+    "stores_by_net": {
+      "MXN": [
+        {
+          "key": "STORE-002",
+          "value": "570.00"
+        },
+        {
+          "key": "STORE-001",
+          "value": "230.00"
+        }
+      ]
+    }
+  }
+}
