@@ -24,6 +24,8 @@ from order_management.queries import (
 from order_management.services import OrderService, UserService
 from order_management.validation import ItemInput
 
+pytestmark = [pytest.mark.integration, pytest.mark.regression]
+
 
 def test_core_reports_and_crud(
     engine: Engine, factory: SessionFactory, user: User, item: ItemInput

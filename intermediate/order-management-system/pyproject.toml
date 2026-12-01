@@ -1,6 +1,6 @@
 [project]
 name = "order-management-system"
-version = "0.2.0"
+version = "0.3.0"
 description = "Order Management System"
 authors = [
     {name = "Victor R. Jose", email = "jsvictordev@gmail.com"}
@@ -32,14 +32,25 @@ dev = [
     "PyYAML>=6,<7",
     "httpx (>=0.28,<1)",
     "aiohttp (>=3.11,<4)",
-    "pytest-asyncio (>=1,<2)"
+    "pytest-asyncio (>=1,<2)",
+    "hypothesis (>=6.170.27,<7.0.0)"
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_default_fixture_loop_scope = "function"
 
-markers = ["postgresql: integration tests in a separate PostgreSQL test database", "http_socket: end-to-end HTTP tests on loopback"]
+markers = [
+    "unit: isolated tests",
+    "integration: persistence and HTTP integration",
+    "e2e: real HTTP end-to-end tests",
+    "property: Hypothesis properties",
+    "postgresql: integration tests in a separate PostgreSQL test database",
+    "http_socket: end-to-end HTTP tests on loopback",
+    "slow: tests requiring additional execution time",
+    "security: authentication and authorization tests",
+    "regression: compatibility tests",
+]
 addopts = "-ra --strict-markers --strict-config"
 
 [tool.coverage.run]

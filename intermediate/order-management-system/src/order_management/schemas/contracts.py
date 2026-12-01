@@ -16,7 +16,11 @@ from pydantic import (
     model_validator,
 )
 
-from ..models import OrderStatus
+from ..models import (
+    MAX_CANCELLATION_REASON_LENGTH,
+    MIN_CANCELLATION_REASON_LENGTH,
+    OrderStatus,
+)
 from ..validation import MAX_PRICE, ItemInput
 
 type Name = Annotated[
@@ -142,8 +146,27 @@ class OrderSummaryResponse(ORMResponse):
     updated_at: datetime
 
 
+class OrderCancelRequest(Input):
+    reason: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=MIN_CANCELLATION_REASON_LENGTH,
+            max_length=MAX_CANCELLATION_REASON_LENGTH,
+            pattern=r"^[^\x00]+$",
+        ),
+        Field(
+            description="Cancellation reason, trimmed before validation.",
+            examples=["Customer no longer requires the order"],
+        ),
+    ]
+
+
 class OrderResponse(OrderSummaryResponse):
     items: list[OrderItemResponse]
+    cancelled_at: datetime | None = None
+    cancellation_reason: str | None = None
+    cancelled_by_user_id: UUID | None = None
 
 
 class OrderListResponse(BaseModel):

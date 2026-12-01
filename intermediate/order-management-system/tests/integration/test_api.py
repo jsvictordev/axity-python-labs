@@ -20,6 +20,8 @@ from order_management.exceptions import OrderManagementError, UserHasOrdersError
 from order_management.models import OrderStatus
 from order_management.services import OrderService, UserService
 
+pytestmark = [pytest.mark.integration, pytest.mark.regression]
+
 PASSWORD = "test password with spaces"
 ORIGIN = "http://localhost:3000"
 PREFIX = "/api/v1"
@@ -384,7 +386,7 @@ async def test_health_openapi_cors_logging_and_errors(
         == 200
     )
     schema = (await client.get("/openapi.json")).json()
-    assert schema["info"]["version"] == "0.2.0"
+    assert schema["info"]["version"] == "0.3.0"
     assert schema["paths"][ORDERS]["get"]["security"]
     assert (
         schema["components"]["securitySchemes"]["OAuth2PasswordBearer"]["flows"][
@@ -472,3 +474,159 @@ async def test_domain_error_fallback() -> None:
     assert b"internal details" not in response.body
     conflict = await domain_error(request, UserHasOrdersError("Has orders"))
     assert conflict.status_code == 409
+
+
+@pytest.mark.asyncio
+@pytest.mark.security
+async def test_cancellation_contract_and_ownership(client: AsyncClient) -> None:
+    owner_id = await register(client, "cancel-owner@example.org")
+    await register(client, "cancel-peer@example.org")
+    owner = await credentials(client, "cancel-owner@example.org")
+    peer = await credentials(client, "cancel-peer@example.org")
+    payload = {"currency": "MXN", "items": [ITEM]}
+    created = await client.post(ORDERS, json=payload, headers=owner)
+    path = created.headers["Location"]
+    cancel_path = f"{path}/cancel"
+    reason = {"reason": " Changed my mind "}
+    assert_error(await client.post(cancel_path, json=reason), 401, "unauthorized")
+    assert_error(
+        await client.post(cancel_path, json=reason, headers=peer), 404, "not_found"
+    )
+    for body in (
+        {"reason": "    "},
+        {"reason": "x" * 501},
+        {**reason, "status": "cancelled"},
+    ):
+        assert_error(
+            await client.post(cancel_path, json=body, headers=owner),
+            422,
+            "validation_error",
+        )
+
+    response = await client.post(cancel_path, json=reason, headers=owner)
+    assert response.status_code == 200, response.text
+    cancelled = response.json()
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["cancellation_reason"] == "Changed my mind"
+    assert cancelled["cancelled_at"].endswith("Z")
+    assert cancelled["cancelled_by_user_id"] == str(owner_id)
+    assert cancelled["items"] == created.json()["items"]
+    assert cancelled["total"] == created.json()["total"]
+    assert (await client.get(path, headers=owner)).json() == cancelled
+    assert (
+        await client.post(
+            cancel_path, json={"reason": reason["reason"].strip()}, headers=owner
+        )
+    ).json() == cancelled
+    assert_error(
+        await client.post(
+            cancel_path, json={"reason": "Another reason"}, headers=owner
+        ),
+        409,
+        "invalid_order_state",
+    )
+
+    item_path = f"{path}/items/{cancelled['items'][0]['id']}"
+    for method, url, mutation in [
+        ("PUT", path, payload),
+        ("POST", f"{path}/items", ITEM),
+        ("PATCH", item_path, {"quantity": 4}),
+        ("DELETE", item_path, None),
+        ("DELETE", path, None),
+    ]:
+        assert_error(
+            await client.request(method, url, json=mutation, headers=owner),
+            409,
+            "invalid_order_state",
+        )
+
+
+@pytest.mark.asyncio
+async def test_openapi_describes_cancellation(client: AsyncClient) -> None:
+    schema = (await client.get("/openapi.json")).json()
+    operation = schema["paths"][f"{ORDERS}/{{order_id}}/cancel"]["post"]
+    assert operation["operationId"] == "cancel_order"
+    assert operation["security"]
+    assert operation["requestBody"]["content"]["application/json"]["schema"][
+        "$ref"
+    ].endswith("/OrderCancelRequest")
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"][
+        "$ref"
+    ].endswith("/OrderResponse")
+    assert {"401", "403", "404", "409", "422", "500"} <= operation["responses"].keys()
+    assert (
+        "cancelled_by_user_id"
+        in schema["components"]["schemas"]["OrderResponse"]["properties"]
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.security
+async def test_cancel_rejects_invalid_identity_and_state(
+    client: AsyncClient, application: FastAPI, api_settings: APISettings
+) -> None:
+    identifier = await register(client, "cancel-auth@example.org")
+    headers = await credentials(client, "cancel-auth@example.org")
+    order = await client.post(ORDERS, json={"items": [ITEM]}, headers=headers)
+    order_id = UUID(order.json()["id"])
+    path = f"{order.headers['Location']}/cancel"
+    body = {"reason": "Changed my mind"}
+    now = utc_now()
+    expired = jwt.encode(
+        {
+            "sub": str(identifier),
+            "iat": now - timedelta(minutes=5),
+            "exp": now - timedelta(minutes=1),
+            "iss": api_settings.jwt_issuer,
+            "aud": api_settings.jwt_audience,
+        },
+        api_settings.signing_key(),
+        algorithm="HS256",
+    )
+    for token in ("invalid", expired):
+        bad_headers = {"Authorization": f"Bearer {token}"}
+        assert_error(
+            await client.post(path, json=body, headers=bad_headers), 401, "unauthorized"
+        )
+    assert_error(
+        await client.post(f"{ORDERS}/{uuid4()}/cancel", json=body, headers=headers),
+        404,
+        "not_found",
+    )
+    assert_error(
+        await client.post(f"{ORDERS}/bad-id/cancel", json=body, headers=headers),
+        422,
+        "validation_error",
+    )
+    orders = OrderService(application.state.session_factory)
+    orders.advance(order_id, OrderStatus.CONFIRMED)
+    orders.advance(order_id, OrderStatus.PROCESSING)
+    assert_error(
+        await client.post(path, json=body, headers=headers), 409, "invalid_order_state"
+    )
+    UserService(application.state.session_factory).deactivate(identifier)
+    assert_error(await client.post(path, json=body, headers=headers), 403, "forbidden")
+
+
+@pytest.mark.asyncio
+async def test_cancel_maps_persistence_failure(
+    client: AsyncClient, application: FastAPI
+) -> None:
+    from unittest.mock import create_autospec
+
+    from order_management.exceptions import PersistenceError
+
+    identifier = await register(client, "cancel-db@example.org")
+    headers = await credentials(client, "cancel-db@example.org")
+    service = create_autospec(OrderService, instance=True, spec_set=True)
+    service.cancel_order.side_effect = PersistenceError(
+        "Could not complete the operation."
+    )
+    application.dependency_overrides[get_order_service] = lambda: service
+    order_id = uuid4()
+    reason = "Changed my mind"
+    response = await client.post(
+        f"{ORDERS}/{order_id}/cancel", json={"reason": reason}, headers=headers
+    )
+    assert_error(response, 503, "database_unavailable")
+    service.cancel_order.assert_called_once_with(order_id, identifier, reason)

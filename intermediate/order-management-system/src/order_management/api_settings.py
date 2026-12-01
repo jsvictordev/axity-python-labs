@@ -13,7 +13,7 @@ class APISettings(BaseSettings):
     model_config = SettingsConfigDict(hide_input_in_errors=True)
 
     app_name: str = "Order Management API"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     app_env: Literal["local", "test", "staging", "production"] = "local"
     app_host: str = "127.0.0.1"
     app_port: Annotated[int, Field(ge=1, le=65535)] = 8000

@@ -1,0 +1,101 @@
+@baseUrl = http://127.0.0.1:8000
+@api = {{baseUrl}}/api/v1
+@ownerEmail = cancel-owner@example.org
+@peerEmail = cancel-peer@example.org
+@demoPassword = local demo password phrase
+@reason = Customer changed their mind
+
+### Registrar propietario
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{"email":"{{ownerEmail}}","first_name":"Order","last_name":"Owner","password":"{{demoPassword}}"}
+
+### Registrar otro usuario
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{"email":"{{peerEmail}}","first_name":"Other","last_name":"User","password":"{{demoPassword}}"}
+
+### Autenticar propietario
+# @name ownerLogin
+POST {{api}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+username={{ownerEmail}}&password=local%20demo%20password%20phrase
+
+### Autenticar otro usuario
+# @name peerLogin
+POST {{api}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+username={{peerEmail}}&password=local%20demo%20password%20phrase
+
+### Crear orden para cancelar
+# @name createOrder
+POST {{api}}/orders
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"items":[{"product_id":"BOOK","product_name":"Book","quantity":2,"unit_price":"5.00"}]}
+
+### Sin autenticación — 401
+POST {{api}}/orders/{{createOrder.response.body.$.id}}/cancel
+Content-Type: application/json
+
+{"reason":"{{reason}}"}
+
+### Orden ajena — 404
+POST {{api}}/orders/{{createOrder.response.body.$.id}}/cancel
+Authorization: Bearer {{peerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"reason":"{{reason}}"}
+
+### Cancelar orden pendiente — 200
+POST {{api}}/orders/{{createOrder.response.body.$.id}}/cancel
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"reason":"  {{reason}}  "}
+
+### Consultar orden cancelada
+GET {{api}}/orders/{{createOrder.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+
+### Repetir motivo normalizado — 200
+POST {{api}}/orders/{{createOrder.response.body.$.id}}/cancel
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"reason":"{{reason}}"}
+
+### Repetir con otro motivo — 409
+POST {{api}}/orders/{{createOrder.response.body.$.id}}/cancel
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"reason":"Another reason"}
+
+### Editar orden cancelada — 409
+PUT {{api}}/orders/{{createOrder.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"currency":"USD","items":[{"product_id":"BOOK","product_name":"Book","quantity":3,"unit_price":"5.00"}]}
+
+### Eliminar orden cancelada — 409
+DELETE {{api}}/orders/{{createOrder.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+
+### Crear una segunda orden
+# @name pendingOrder
+POST {{api}}/orders
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"items":[{"product_id":"BOOK","product_name":"Book","quantity":1,"unit_price":"5.00"}]}
+
+### Eliminar la orden pendiente independiente — 204
+DELETE {{api}}/orders/{{pendingOrder.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}

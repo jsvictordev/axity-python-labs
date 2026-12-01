@@ -1,13 +1,14 @@
-# Order Management System — v0.2.0
+# Order Management System — v0.3.0
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
-![Pruebas](https://img.shields.io/badge/pruebas-76%20aprobadas-brightgreen)
-![Cobertura combinada](https://img.shields.io/badge/cobertura-98.78%25-brightgreen)
+![Pruebas](https://img.shields.io/badge/pruebas-107%20aprobadas-brightgreen)
+![Cobertura combinada](https://img.shields.io/badge/cobertura-99.12%25-brightgreen)
 
 El OMS administra usuarios y órdenes comerciales con una API REST autenticada, servicios Python y una CLI local. Conserva el historial de líneas, calcula totales monetarios y aplica las reglas de edición dentro de transacciones verificables.
 
 - Usuarios con email normalizado y único, edición, activación, desactivación y eliminación condicionada al historial.
 - Órdenes con líneas históricas, estados, listado paginado, actualización de artículos pendientes y eliminación controlada.
+- Cancelación de órdenes propias pendientes o confirmadas con auditoría UTC, conservación de artículos e importes y reenvío idempotente.
 - Reportes Core por usuario, estado, moneda y producto.
 - PostgreSQL con conexión psycopg, SQLite persistente e in-memory para pruebas, y migraciones Alembic en ambos motores.
 
@@ -71,7 +72,27 @@ La API escucha en `127.0.0.1:8000` por defecto. Swagger UI está en `/docs`, ReD
 
 El arranque requiere `JWT_SECRET_KEY`. Configura `APP_HOST`, `APP_PORT` y `LOG_LEVEL` para el servidor, y `CORS_ALLOWED_ORIGINS` como una lista JSON de orígenes explícitos. La revisión `090001` conserva usuarios preexistentes con hash nulo. Usa el registro HTTP con un email disponible para crear una cuenta con contraseña.
 
-[Contratos, ejemplos cURL y ejercicios](docs/modules/module-09-fastapi/README.md)
+| Grupo | Rutas |
+|---|---|
+| Salud | GET `/health`, `/health/live`, `/health/ready` |
+| Acceso | POST `/api/v1/auth/register` y `/api/v1/auth/login` |
+| Perfil | GET y PATCH `/api/v1/users/me` |
+| Órdenes | GET y POST `/api/v1/orders`. GET, PUT y DELETE en `/api/v1/orders/{order_id}`. |
+| Artículos | POST en `/api/v1/orders/{order_id}/items`. PATCH y DELETE en `/api/v1/orders/{order_id}/items/{item_id}`. |
+| Cancelación | POST `/api/v1/orders/{order_id}/cancel` |
+
+Con una orden propia y un token de acceso, envía un motivo de 5 a 500 caracteres después de recortar espacios exteriores.
+
+```bash
+curl -fsS "http://127.0.0.1:8000/api/v1/orders/$order_id/cancel" \
+  -H "Authorization: Bearer $token" \
+  -H 'Content-Type: application/json' \
+  -d '{"reason":"Customer no longer requires the order"}'
+```
+
+La respuesta 200 conserva los artículos e importes y devuelve `cancelled_at`, `cancellation_reason` y `cancelled_by_user_id`. Reenviar el mismo motivo normalizado devuelve la auditoría original. Un motivo diferente o una orden fuera de los estados permitidos devuelven 409. La cancelación conserva el historial y bloquea las mutaciones posteriores. El DELETE de órdenes pendientes sigue disponible.
+
+[Laboratorio de cancelación](docs/modules/module-10-testing-and-tdd/README.md) · [Colección HTTP](docs/http/oms-api.http) · [Ejemplos de autenticación y CRUD](docs/modules/module-09-fastapi/README.md)
 
 ## CLI
 
@@ -112,7 +133,7 @@ order-management-system/
 │   ├── exceptions.py, main.py, __main__.py, __init__.py
 │   ├── api_settings.py, auth_service.py
 │   └── api/, schemas/, security/
-├── alembic/                  # revisiones 080001 y 090001
+├── alembic/                  # revisiones 080001, 090001 y 100001
 ├── infrastructure/           # Compose de PostgreSQL
 ├── scripts/                  # seed de demostración
 ├── data/                     # argumentos JSON ficticios
@@ -125,7 +146,9 @@ order-management-system/
 
 ```bash
 poetry run pytest -m 'not postgresql' -W error
-poetry run pytest -m http_socket -W error
+poetry run pytest -m e2e -W error
+poetry run pytest -m unit -W error
+HYPOTHESIS_PROFILE=ci poetry run pytest -m property -W error
 poetry run isort --check-only src tests scripts alembic
 poetry run black --check src tests scripts alembic
 poetry run ruff check src tests scripts alembic
@@ -141,19 +164,19 @@ docker compose -f infrastructure/docker-compose.yml exec -T postgres \
   createdb -U oms_user order_management_test
 export OMS_TEST_DATABASE_URL='postgresql+psycopg://oms_user:oms_local_password@127.0.0.1:15432/order_management_test'
 REQUIRE_POSTGRESQL=1 poetry run pytest --cov=order_management --cov-branch \
-  --cov-report=term-missing --cov-report=html --cov-report=xml \
+  --cov-report=term-missing --cov-report=html --cov-report=xml --cov-report=json \
   --junitxml=junit.xml -W error
 ```
 
-La suite completa registró **76 aprobadas** y **98,78 %** de cobertura combinada frente al umbral de 95 %. Alembic pasó el ciclo upgrade → downgrade → upgrade y `alembic check` en ambos motores. El downgrade de `090001` elimina los hashes de contraseña. Ejecuta downgrade en una base desechable.
+La suite completa registró **107 aprobadas** y **99,12 %** de cobertura combinada frente al umbral de 95 %. Las fixtures aíslan bases y clientes y cierran sus recursos. Hypothesis genera entradas de dominio con perfiles dev y CI. Alembic verificó upgrade, downgrade y ausencia de drift en SQLite y PostgreSQL. El downgrade de `100001` retira la auditoría y conserva órdenes y artículos. Ejecuta downgrade en una base desechable. [Fixtures, markers y selección de pruebas](docs/modules/module-10-testing-and-tdd/TEST_STRATEGY.md)
 
-Los hooks de pre-commit en la raíz ejecutan isort, Black, Ruff y mypy dentro del proyecto cuando cambian archivos relevantes del OMS. Desde la raíz puedes validar con `intermediate/order-management-system/.venv/bin/pre-commit run --files intermediate/order-management-system/pyproject.toml`. El [workflow acumulativo](../../.github/workflows/intermediate-oms-ci.yml) ejecuta HTTP con SQLite y PostgreSQL, exige las pruebas PostgreSQL y publica HTML, XML y JUnit. Sus comandos se validaron localmente.
+Los hooks de pre-commit en la raíz ejecutan isort, Black, Ruff y mypy dentro del proyecto cuando cambian archivos relevantes del OMS. Desde la raíz puedes validar con `intermediate/order-management-system/.venv/bin/pre-commit run --files intermediate/order-management-system/pyproject.toml`. El [workflow acumulativo](../../.github/workflows/intermediate-oms-ci.yml) ejecuta HTTP con SQLite y PostgreSQL, exige las pruebas PostgreSQL y publica cobertura HTML, XML, JSON y resultados JUnit. Sus comandos se validaron localmente.
 
 ## Límites y resolución de problemas
 
 - Si la CLI informa un error de persistencia en una base recién creada, confirma `DATABASE_URL` y aplica `alembic upgrade head`.
 - Si PostgreSQL no conecta, comprueba la salud del contenedor, el puerto y el nombre de la base. Las pruebas exigen una URL de test distinta de la de desarrollo.
 - SQLite usa afinidad numérica y no replica la precisión de PostgreSQL en agregaciones grandes. PostgreSQL es la referencia de exactitud de persistencia.
-- Las órdenes son de una sola moneda y no aplican impuestos, descuentos, pagos ni cancelación en esta versión.
+- Las órdenes son de una sola moneda y no aplican impuestos, descuentos ni pagos.
 
-[Módulo 09 · README académico](docs/modules/module-09-fastapi/README.md) · [Módulo 08 · README académico](docs/modules/module-08-data-access-and-orm/README.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [ADR de persistencia](docs/adr/0001-select-sqlalchemy.md)
+[Módulo 10 · README académico](docs/modules/module-10-testing-and-tdd/README.md) · [Módulo 09 · README académico](docs/modules/module-09-fastapi/README.md) · [Módulo 08 · README académico](docs/modules/module-08-data-access-and-orm/README.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [ADR de persistencia](docs/adr/0001-select-sqlalchemy.md)

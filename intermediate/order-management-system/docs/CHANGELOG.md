@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-12-01
+
+### Added
+
+- US-010 permite cancelar órdenes propias pendientes o confirmadas con auditoría UTC e idempotencia por motivo normalizado.
+- Revisión Alembic `100001` con columnas de auditoría y restricción de consistencia.
+- Hypothesis, perfiles dev y CI, fixtures, parametrización, markers y pruebas con `unittest.mock`.
+- Regresiones de rollback, cancelaciones concurrentes en PostgreSQL y recorrido aiohttp.
+
+### Changed
+
+- `OrderResponse` incluye campos de auditoría nullable. El contrato HTTP sigue bajo `/api/v1`.
+- CI ejecuta el perfil determinista de Hypothesis y publica cobertura JSON además de HTML, XML y JUnit.
+
+### Fixed
+
+- El contrato de cancelación rechaza caracteres NUL antes de llegar a persistencia.
+
+### Security
+
+- La cancelación requiere un usuario activo y bloquea la fila filtrada por propietario. Las órdenes ajenas se devuelven como 404.
+
 ## [0.2.0] — 2026-12-01
 
 ### Added

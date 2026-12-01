@@ -23,6 +23,8 @@ from order_management.models import Order, OrderItem, OrderStatus, User
 from order_management.services import OrderService, UserService
 from order_management.validation import ItemInput
 
+pytestmark = [pytest.mark.integration, pytest.mark.regression]
+
 
 def test_user_crud_and_duplicate_emails(factory: SessionFactory, user: User) -> None:
     service = UserService(factory)

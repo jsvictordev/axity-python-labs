@@ -11,6 +11,8 @@ from order_management.config import load_settings
 from order_management.exceptions import ConfigurationError
 from order_management.main import main
 
+pytestmark = [pytest.mark.regression]
+
 INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 ITEMS = INI.parent / "data/items.json"
 

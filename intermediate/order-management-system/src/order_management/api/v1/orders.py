@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Request, Response
 
 from ...models import OrderStatus
 from ...schemas.contracts import (
+    OrderCancelRequest,
     OrderCreate,
     OrderItemCreate,
     OrderItemUpdate,
@@ -109,3 +110,21 @@ def delete_item(
 ) -> Response:
     orders.remove_item(order_id, item_id, owner_id=user.id)
     return Response(status_code=204)
+
+
+@router.post(
+    "/{order_id}/cancel",
+    operation_id="cancel_order",
+    summary="Cancel an owned order",
+    description=(
+        "Cancel an owned pending or confirmed order and preserve its items. "
+        "Repeating the same trimmed reason returns the original cancellation. "
+        "A different reason or an ineligible state returns 409."
+    ),
+)
+def cancel_order(
+    order_id: UUID, data: OrderCancelRequest, user: ActiveUser, orders: Orders
+) -> OrderResponse:
+    return OrderResponse.model_validate(
+        orders.cancel_order(order_id, user.id, data.reason)
+    )

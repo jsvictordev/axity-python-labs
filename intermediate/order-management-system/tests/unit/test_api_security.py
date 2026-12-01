@@ -10,6 +10,8 @@ from order_management.security.passwords import (
     verify_password,
 )
 
+pytestmark = [pytest.mark.unit, pytest.mark.security, pytest.mark.regression]
+
 
 def test_password_hashing() -> None:
     password = "long phrases are supported"
@@ -72,7 +74,7 @@ def test_api_runner(monkeypatch: pytest.MonkeyPatch) -> None:
     from order_management.api import __main__ as runner
 
     def run(application: FastAPI, *, host: str, port: int, access_log: bool) -> None:
-        assert application.version == "0.2.0"
+        assert application.version == "0.3.0"
         assert host == "0.0.0.0"
         assert port == 9876
         assert access_log is False

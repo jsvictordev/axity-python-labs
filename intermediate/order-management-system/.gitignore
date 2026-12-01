@@ -6,3 +6,5 @@
 logs/
 coverage.xml
 junit.xml
+coverage.json
+.hypothesis/

@@ -28,6 +28,8 @@ from order_management.queries import (
 from order_management.services import OrderService, UserService
 from order_management.validation import ItemInput
 
+pytestmark = [pytest.mark.integration, pytest.mark.regression]
+
 INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 TABLES = {"users", "orders", "order_items"}
 
@@ -42,6 +44,7 @@ def assert_schema(engine: Engine) -> None:
         "uq_orders_order_number"
     }
     assert {c["name"] for c in schema.get_check_constraints("orders")} == {
+        "ck_orders_cancellation_audit",
         "ck_orders_currency",
         "ck_orders_status",
     }
@@ -301,3 +304,213 @@ async def test_postgres_api_auth_and_owned_order(postgres_engine: Engine) -> Non
         assert updated.status_code == 200, updated.text
         assert updated.json()["currency"] == "EUR"
         assert (await client.delete(location, headers=headers)).status_code == 204
+
+
+@pytest.fixture(scope="module")
+def migration_ini() -> Path:
+    return INI
+
+
+def test_cancellation_migration_preserves_legacy_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, migration_ini: Path
+) -> None:
+    from sqlalchemy import text
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+pysqlite:///{tmp_path / 'cancel.db'}")
+    config = Config(str(migration_ini))
+    engine = make_engine(load_settings())
+    owner, order, item = (uuid4() for _ in range(3))
+    try:
+        command.upgrade(config, "090001")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, first_name, last_name, "
+                    "created_at, updated_at) "
+                    "VALUES (:owner, 'legacy@example.org', 'A', 'B', "
+                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"owner": owner.hex},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO orders (id, user_id, order_number, status, "
+                    "created_at, updated_at) "
+                    "VALUES (:order, :owner, 'LEGACY', 'cancelled', "
+                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"order": order.hex, "owner": owner.hex},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO order_items "
+                    "(id, order_id, product_id, product_name, "
+                    "quantity, unit_price, created_at) "
+                    "VALUES (:item, :order, 'P', 'Product', 2, 5, CURRENT_TIMESTAMP)"
+                ),
+                {"item": item.hex, "order": order.hex},
+            )
+        command.upgrade(config, "head")
+        command.check(config)
+        saved = OrderService(sessions(engine)).get(order)
+        assert saved.status is OrderStatus.CANCELLED
+        assert (
+            saved.cancelled_at,
+            saved.cancellation_reason,
+            saved.cancelled_by_user_id,
+        ) == (None, None, None)
+        assert saved.items[0].id == item and saved.total == Decimal("10.00")
+        command.downgrade(config, "090001")
+        assert "cancelled_at" not in {
+            column["name"] for column in inspect(engine).get_columns("orders")
+        }
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT count(*) FROM users")) == 1
+            assert connection.scalar(text("SELECT count(*) FROM orders")) == 1
+            assert connection.scalar(text("SELECT count(*) FROM order_items")) == 1
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.postgresql
+@pytest.mark.parametrize("same_reason", [True, False], ids=["same-reason", "conflict"])
+def test_postgres_concurrent_cancellation(
+    postgres_engine: Engine, same_reason: bool
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from order_management.exceptions import InvalidOrderStateError
+
+    engine = postgres_engine
+    config = Config(str(INI))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+    factory = sessions(engine)
+    owner = UserService(factory).create("race@example.org", "Concurrent", "Fixture")
+    orders = OrderService(factory)
+    order = orders.create(owner.id, [ItemInput("P", "Product", 2, Decimal("5.00"))])
+    gate = Barrier(2, timeout=5)
+
+    def cancel(reason: str) -> Order | None:
+        gate.wait()
+        try:
+            return orders.cancel_order(order.id, owner.id, reason)
+        except InvalidOrderStateError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(cancel, "First reason")
+        second = workers.submit(
+            cancel, "First reason" if same_reason else "Second reason"
+        )
+        results = [first.result(timeout=10), second.result(timeout=10)]
+    cancelled = [result for result in results if result is not None]
+    assert len(cancelled) == (2 if same_reason else 1)
+    saved = orders.get(order.id)
+    assert saved.status is OrderStatus.CANCELLED and saved.cancelled_at is not None
+    assert saved.cancelled_by_user_id == owner.id
+    assert saved.total == order.total and saved.items[0].id == order.items[0].id
+    assert all(
+        (result.cancelled_at, result.cancellation_reason)
+        == (saved.cancelled_at, saved.cancellation_reason)
+        for result in cancelled
+    )
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.downgrade(config, "090001")
+        command.upgrade(config, "head")
+        command.check(config)
+    legacy = orders.get(order.id)
+    assert legacy.status is OrderStatus.CANCELLED and legacy.cancelled_at is None
+    assert legacy.items[0].id == order.items[0].id and legacy.total == order.total
+
+
+@pytest.mark.postgresql
+def test_postgres_cancel_rollback_and_audit_constraint(postgres_engine: Engine) -> None:
+    from sqlalchemy import event, update
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    config = Config(str(INI))
+    with postgres_engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+    factory = sessions(postgres_engine)
+    owner = UserService(factory).create("rollback@example.org", "Rollback", "Test")
+    orders = OrderService(factory)
+    order = orders.create(owner.id, [ItemInput("P", "Product", 2, Decimal("5.00"))])
+    with pytest.raises(IntegrityError), postgres_engine.begin() as connection:
+        connection.execute(
+            update(Order)
+            .where(Order.id == order.id)
+            .values(cancellation_reason="Invalid partial audit")
+        )
+
+    def fail_after_flush(session: Session, _: object) -> None:
+        status = session.scalar(select(Order.status).where(Order.id == order.id))
+        assert status is OrderStatus.CANCELLED
+        raise SQLAlchemyError("injected post-flush failure")
+
+    event.listen(factory, "after_flush", fail_after_flush)
+    try:
+        with pytest.raises(PersistenceError):
+            orders.cancel_order(order.id, owner.id, "Changed my mind")
+    finally:
+        event.remove(factory, "after_flush", fail_after_flush)
+    saved = orders.get(order.id)
+    assert saved.status is OrderStatus.PENDING
+    assert (
+        saved.cancelled_at,
+        saved.cancellation_reason,
+        saved.cancelled_by_user_id,
+    ) == (None, None, None)
+    assert saved.updated_at == order.updated_at
+    assert saved.items[0].id == order.items[0].id and saved.total == order.total
+
+
+@pytest.mark.postgresql
+def test_postgres_cancel_races_order_replacement(postgres_engine: Engine) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from order_management.exceptions import InvalidOrderStateError
+
+    config = Config(str(INI))
+    with postgres_engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+    factory = sessions(postgres_engine)
+    owner = UserService(factory).create("update-race@example.org", "Race", "Test")
+    orders = OrderService(factory)
+    original = ItemInput("P", "Product", 2, Decimal("5.00"))
+    replacement = ItemInput("Q", "Replacement", 3, Decimal("10.00"))
+    order = orders.create(owner.id, [original])
+    gate = Barrier(2, timeout=5)
+
+    def cancel() -> Order:
+        gate.wait()
+        return orders.cancel_order(order.id, owner.id, "Changed my mind")
+
+    def replace() -> bool:
+        gate.wait()
+        try:
+            orders.replace(order.id, [replacement], currency="USD", owner_id=owner.id)
+        except InvalidOrderStateError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        cancel_result = workers.submit(cancel)
+        replace_result = workers.submit(replace)
+        cancelled = cancel_result.result(timeout=10)
+        replaced = replace_result.result(timeout=10)
+
+    saved = orders.get(order.id)
+    expected = replacement if replaced else original
+    assert saved.status is OrderStatus.CANCELLED
+    assert saved.cancelled_at is not None and saved.cancelled_at.tzinfo is UTC
+    assert saved.items[0].product_id == expected.product_id
+    assert saved.total == cancelled.total == expected.quantity * expected.unit_price
+    assert saved.items[0].id == cancelled.items[0].id

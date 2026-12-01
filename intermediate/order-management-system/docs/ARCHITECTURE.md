@@ -62,6 +62,9 @@ erDiagram
         uuid user_id FK
         string order_number UK
         string status
+        datetime cancelled_at
+        string cancellation_reason
+        uuid cancelled_by_user_id
         string currency
         datetime created_at
         datetime updated_at
@@ -160,3 +163,20 @@ flowchart LR
 ```
 
 La suite cuenta SQL para comparar lazy loading con carga anticipada en la misma prueba. La estrategia evita pruebas dependientes de tiempo. El workflow usa un Postgres efímero y exige el marker asociado. La API verifica el JWT y la cuenta activa antes de resolver las operaciones protegidas. Las consultas y escrituras HTTP de órdenes se filtran por propietario. Los servicios conservan el commit y rollback por operación. HTTPX verifica contratos ASGI, y aiohttp recorre el flujo con Uvicorn y un puerto efímero de loopback. [ADR 0001](adr/0001-select-sqlalchemy.md) · [Roadmap](ROADMAP.md)
+
+
+## Cancelación de órdenes
+
+`POST /api/v1/orders/{order_id}/cancel` recibe un motivo y pasa el usuario activo a `OrderService.cancel_order`. El repositorio reutiliza `get_by_id` con el filtro de propietario y el bloqueo de escritura. `Order.cancel` valida estado y motivo, registra auditoría y conserva artículos e importes. El mismo motivo recortado retorna el resultado original. Otro motivo, un estado posterior o una cancelación histórica sin auditoría devuelven 409.
+
+```mermaid
+flowchart LR
+    HTTP["JWT y motivo"] --> API["Router de órdenes v1"]
+    API --> S["OrderService.cancel_order"]
+    S --> T["Transacción y consulta por propietario con bloqueo"]
+    T --> Domain["Order.cancel"]
+    Domain --> DB["Commit de estado y auditoría"]
+    T -->|Excepción| Rollback["Rollback"]
+```
+
+La revisión `100001` conserva las filas y agrega `ck_orders_cancellation_audit`. El actor coincide con el propietario cubierto por la FK existente. La auditoría puede estar ausente en órdenes históricas. Un downgrade conserva el estado y elimina la auditoría. La suite verifica escrituras simultáneas de cancelación y el cruce entre cancelación y reemplazo en PostgreSQL. SQLite serializa escritores con `BEGIN IMMEDIATE`. Las pruebas de servicios, ASGI, Hypothesis y aiohttp complementan las verificaciones de los dos motores. [ADR 0002](adr/0002-cancellation-audit-and-idempotency.md) · [Estrategia de pruebas](modules/module-10-testing-and-tdd/TEST_STRATEGY.md)

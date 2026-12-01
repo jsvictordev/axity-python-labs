@@ -340,6 +340,16 @@ class OrderService:
         logger.info("Order item removed")
         return order
 
+    def cancel_order(self, order_id: UUID, user_id: UUID, reason: str) -> Order:
+        with write_transaction(self.factory) as session:
+            order = _require_order(
+                OrderRepository(session).get_by_id(
+                    order_id, lock=True, owner_id=user_id
+                )
+            )
+            order.cancel(reason, utc_now())
+        return order
+
     def advance(self, identifier: UUID, target: OrderStatus) -> Order:
         with write_transaction(self.factory) as session:
             order = _require_order(
