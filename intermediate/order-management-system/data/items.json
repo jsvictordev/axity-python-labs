@@ -1,0 +1,4 @@
+[
+  {"product_id": "PROD-001", "product_name": "Mechanical keyboard", "quantity": 2, "unit_price": "100.00"},
+  {"product_id": "PROD-002", "product_name": "USB mouse", "quantity": 1, "unit_price": "50.00"}
+]

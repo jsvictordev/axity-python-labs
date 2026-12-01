@@ -1,0 +1,78 @@
+name: Intermediate OMS - Quality and Database Integration
+
+on:
+  push:
+    paths:
+      - 'intermediate/order-management-system/**'
+      - '.github/workflows/intermediate-oms-ci.yml'
+      - '.pre-commit-config.yaml'
+  pull_request:
+    paths:
+      - 'intermediate/order-management-system/**'
+      - '.github/workflows/intermediate-oms-ci.yml'
+      - '.pre-commit-config.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: intermediate/order-management-system
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
+        env:
+          POSTGRES_DB: order_management_test
+          POSTGRES_USER: oms_ci
+          POSTGRES_PASSWORD: oms_ephemeral_ci_password
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U oms_ci -d order_management_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.16'
+      - name: Install and validate dependencies
+        run: |
+          python -m pip install poetry==2.5.1
+          poetry check --lock
+          poetry install --no-interaction
+      - name: Format, lint and static types
+        run: |
+          poetry run isort --check-only src tests scripts alembic
+          poetry run black --check src tests scripts alembic
+          poetry run ruff check src tests scripts alembic
+          poetry run mypy src tests scripts alembic
+          poetry run pyright src tests scripts alembic
+      - name: SQLite tests and migration round trip
+        run: poetry run pytest -m 'not postgresql' -W error
+      - name: Full suite with required PostgreSQL and coverage
+        env:
+          REQUIRE_POSTGRESQL: '1'
+          OMS_TEST_DATABASE_URL: postgresql+psycopg://oms_ci:oms_ephemeral_ci_password@127.0.0.1:${{ job.services.postgres.ports[5432] }}/order_management_test
+        run: >-
+          poetry run pytest --cov=order_management --cov-branch
+          --cov-report=term-missing --cov-report=html --cov-report=xml
+          --junitxml=junit.xml -W error
+      - name: Publish test and coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: intermediate-oms-reports
+          if-no-files-found: ignore
+          path: |
+            intermediate/order-management-system/coverage.xml
+            intermediate/order-management-system/htmlcov/
+            intermediate/order-management-system/junit.xml

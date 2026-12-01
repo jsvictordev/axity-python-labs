@@ -49,3 +49,31 @@ repos:
         language: system
         pass_filenames: false
         files: *lab-04-02
+
+      - id: oms-isort
+        name: Intermediate OMS - isort
+        entry: poetry -C intermediate/order-management-system run isort --check-only src tests scripts alembic
+        language: system
+        pass_filenames: false
+        files: &oms-scope ^intermediate/order-management-system/(?:src/|tests/|scripts/|alembic/|alembic\.ini$|pyproject\.toml$|poetry\.(?:lock|toml)$)
+
+      - id: oms-black
+        name: Intermediate OMS - Black
+        entry: poetry -C intermediate/order-management-system run black --check src tests scripts alembic
+        language: system
+        pass_filenames: false
+        files: *oms-scope
+
+      - id: oms-ruff
+        name: Intermediate OMS - Ruff
+        entry: poetry -C intermediate/order-management-system run ruff check src tests scripts alembic
+        language: system
+        pass_filenames: false
+        files: *oms-scope
+
+      - id: oms-mypy
+        name: Intermediate OMS - mypy
+        entry: poetry -C intermediate/order-management-system run mypy src tests scripts alembic
+        language: system
+        pass_filenames: false
+        files: *oms-scope

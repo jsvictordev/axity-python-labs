@@ -1,0 +1,78 @@
+[project]
+name = "order-management-system"
+version = "0.1.0"
+description = "Order Management System"
+authors = [
+    {name = "Victor R. Jose", email = "jsvictordev@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["SQLAlchemy>=2.0,<3", "alembic>=1.16,<2", "psycopg[binary]>=3.2,<4"]
+
+[project.scripts]
+oms = "order_management.main:main"
+
+[tool.poetry]
+packages = [{include = "order_management", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "black (>=26.10.1,<27.0.0)",
+    "isort (>=9.0.2,<10.0.0)",
+    "ruff (>=0.17.6,<0.18.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "mypy (>=1.18,<3)",
+    "pyright (>=1.1.400,<2)",
+    "pre-commit (>=4,<5)",
+    "PyYAML>=6,<7"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["postgresql: integration tests in a separate PostgreSQL test database"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["order_management"]
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+fail_under = 95
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+src_paths = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests", "scripts", "alembic"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+strict = true
+
+[tool.pyright]
+include = ["src", "tests", "scripts", "alembic"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "UP", "B", "SIM", "C4", "RUF"]

@@ -33,25 +33,18 @@ Cada módulo puede contener uno o varios laboratorios. Cada laboratorio se desar
 
 ### Intermediate Level
 
-| Módulo | Laboratorio | Proyecto |
+Los módulos 08 a 15 evolucionan un único [Order Management System](intermediate/order-management-system/README.md). Consulta el [índice de Intermediate](intermediate/README.md) para el temario y los ejercicios complementarios.
+
+| Módulo | Incremento previsto del OMS | Versión |
 |---|---|---|
-| 08. Acceso a datos y ORM | Modelos User/Order/OrderItem y CRUD | `lab-08-01-sqlalchemy-crud` |
-| 08 | Migración Alembic y pruebas SQLite en memoria | `lab-08-02-alembic-sqlite` |
-| 09. APIs web con FastAPI | CRUD de Orders con validación | `lab-09-01-fastapi-orders` |
-| 09 | Login JWT y pruebas de integración | `lab-09-02-jwt-integration` |
-| 10. Pruebas y TDD | Implementación de historia con TDD | `lab-10-01-tdd` |
-| 10 | Property-based testing y cobertura | `lab-10-02-property-testing` |
-| 11. Concurrencia y rendimiento | Fetcher concurrente con HTTPX y comparación síncrona | `lab-11-01-async-fetcher` |
-| 11 | Cálculo CPU-bound con ProcessPoolExecutor | `lab-11-02-process-pool` |
-| 12. Principios SOLID | Refactor mediante Protocol e implementaciones memoria/SQL | `lab-12-01-dependency-inversion` |
-| 12 | Verificación de LSP | `lab-12-02-lsp` |
-| 13. Patrones de diseño | Strategy para precios | `lab-13-01-strategy` |
-| 13 | Decorator de caché | `lab-13-02-cache-decorator` |
-| 13 | Adapter para proveedor externo y pruebas | `lab-13-03-adapter` |
-| 14. Ciencia de datos | Carga y limpieza de CSV en Pandas | `lab-14-01-data-cleaning` |
-| 14 | Entrenar clasificador, guardar modelo y probar inferencia | `lab-14-02-classification` |
-| 15. Arquitectura Hexagonal | CreateOrder con puerto y adaptadores memoria/SQLAlchemy | `lab-15-01-create-order` |
-| 15 | Notificación HTTP simulada y pruebas de contrato | `lab-15-02-notification-adapter` |
+| 08. Acceso a datos y ORM | [CRUD, SQLAlchemy, Alembic y pruebas SQLite/PostgreSQL](intermediate/order-management-system/docs/modules/module-08-data-access-and-orm/README.md) | 0.1.0 |
+| 09. APIs web con FastAPI | API y autenticación | 0.2.0 |
+| 10. Pruebas y TDD | Cancelación y regresiones | 0.3.0 |
+| 11. Concurrencia y rendimiento | Medición y procesamiento concurrente | 0.4.0 |
+| 12. Principios SOLID | Refactorización de contratos y dependencias | 0.5.0 |
+| 13. Patrones de diseño | Patrones aplicados al OMS | 0.6.0 |
+| 14. Ciencia de datos | Análisis de datos de órdenes | 0.7.0 |
+| 15. Arquitectura Hexagonal | Puertos y adaptadores | 1.0.0 |
 
 ### Advanced Level
 
@@ -83,9 +76,8 @@ axity-python-labs/
 │   └── ...
 │
 ├── intermediate/
-│   ├── module-08-database-orm/
-│   │   ├── lab-08-01-sqlalchemy-crud/
-│   └── ...
+│   ├── README.md
+│   └── order-management-system/
 │
 └── advanced/
     ├── module-16-clean-architecture/
@@ -95,7 +87,7 @@ axity-python-labs/
 
 ## Estructura de cada laboratorio
 
-Cada proyecto tendrá su propia configuración:
+Cada proyecto tendrá su propia configuración. Los módulos Intermediate 08–15 comparten la del OMS:
 
 ```text
 lab-xx-xx-name/
@@ -122,7 +114,7 @@ Los archivos de configuración adicionales dependerán de los requisitos de cada
 
 ## Ejecución
 
-Cada laboratorio se ejecuta de manera independiente.
+En Fundamental, cada laboratorio se ejecuta de manera independiente. En Intermediate, ejecuta los comandos desde el proyecto OMS.
 
 ```bash
 cd fundamental/module-01-environment/lab-01-01-poetry-environment

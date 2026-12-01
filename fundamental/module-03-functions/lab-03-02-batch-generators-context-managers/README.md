@@ -420,8 +420,6 @@ Los archivos regenerables `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cac
 - [Poetry · Gestión de entornos](https://python-poetry.org/docs/managing-environments/)
 - [Coverage.py · Medición de ramas](https://coverage.readthedocs.io/en/latest/branch.html)
 
-## 16. Conclusiones y siguiente laboratorio
+## 16. Conclusiones
 
 Al limitar el tamaño de los lotes, el consumidor puede calcular los mismos totales sin retener el conjunto completo. Las mediciones del ejercicio muestran cómo crece el pico de la estrategia materializada con el volumen, mientras el pico de la estrategia perezosa se mantuvo cerca de 85 KB con lotes de 100.
-
-El siguiente laboratorio del temario es **Lab 04.01 — Order Dataclass**, centrado en modelar órdenes con una dataclass y definir cálculos y comparaciones sobre el modelo.
