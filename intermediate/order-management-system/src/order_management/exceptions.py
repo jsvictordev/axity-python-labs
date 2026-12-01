@@ -47,3 +47,7 @@ class InvalidOrderStateError(OrderManagementError):
 
 class PersistenceError(OrderManagementError):
     """The database operation failed. Details are available through chaining."""
+
+
+class AuthenticationError(OrderManagementError):
+    """Credentials or bearer token are invalid."""

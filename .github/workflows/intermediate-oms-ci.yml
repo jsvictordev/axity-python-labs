@@ -1,4 +1,4 @@
-name: Intermediate OMS - Quality and Database Integration
+name: Intermediate OMS - Quality, API and Database Integration
 
 on:
   push:
@@ -56,8 +56,10 @@ jobs:
           poetry run ruff check src tests scripts alembic
           poetry run mypy src tests scripts alembic
           poetry run pyright src tests scripts alembic
-      - name: SQLite tests and migration round trip
-        run: poetry run pytest -m 'not postgresql' -W error
+      - name: SQLite, ASGI and migration tests
+        run: poetry run pytest -m 'not postgresql and not http_socket' -W error
+      - name: Live HTTP with aiohttp
+        run: poetry run pytest -m http_socket -W error
       - name: Full suite with required PostgreSQL and coverage
         env:
           REQUIRE_POSTGRESQL: '1'

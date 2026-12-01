@@ -60,8 +60,12 @@ class OrderRepository:
         self.session.add(order)
         return order
 
-    def get_by_id(self, identifier: UUID, *, lock: bool = False) -> Order | None:
+    def get_by_id(
+        self, identifier: UUID, *, lock: bool = False, owner_id: UUID | None = None
+    ) -> Order | None:
         statement = self._query().where(Order.id == identifier)
+        if owner_id is not None:
+            statement = statement.where(Order.user_id == owner_id)
         return self.session.scalar(
             statement.with_for_update(of=Order) if lock else statement
         )

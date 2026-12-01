@@ -1,11 +1,16 @@
 # Arquitectura vigente del OMS
 
-El sistema mantiene usuarios y su historial de ventas. Esta versión expone CLI y servicios concretos. La aplicación crea sus motores al ejecutar comandos, recibe variables de entorno y mantiene persistencia y política de negocio en capas separadas.
+El sistema mantiene usuarios y su historial de ventas. La CLI y la API web reutilizan los servicios concretos. La CLI crea su motor al ejecutar comandos y la API administra el suyo durante el lifespan. La persistencia y la política de negocio se mantienen en capas separadas.
 
 ## Arquitectura por capas
 
 ```mermaid
 flowchart LR
+    HTTP["Cliente HTTP"] --> MW["Request ID, logging y CORS"]
+    MW --> API["FastAPI v1 y Pydantic"]
+    API --> Auth["AuthService y JWT"]
+    Auth --> S
+    API --> S
     CLI["CLI y JSON"] --> S["UserService y OrderService"]
     CLI --> C["Reportes SQLAlchemy Core"]
     S --> T["Frontera de transacción"]
@@ -20,6 +25,10 @@ flowchart LR
 
 | Componente | Responsabilidad |
 |---|---|
+| `api/` | Factory ASGI, routers, dependencias, errores y middleware HTTP |
+| `api_settings.py` | Configuración Pydantic de la API y validación del secreto |
+| `schemas/` | Contratos públicos Pydantic y serialización desde objetos ORM |
+| `auth_service.py`, `security/` | Registro, verificación Argon2id y emisión y validación JWT |
 | `config.py` | Validar URL, dialecto, logging y parámetros de pool sin conectar |
 | `database.py` | Metadata, UTC, Engine, PRAGMA y context managers de sesión |
 | `models.py` | Modelos ORM, relaciones, restricciones y propiedades derivadas |
@@ -41,6 +50,7 @@ erDiagram
     USERS {
         uuid id PK
         string email UK
+        string password_hash
         string first_name
         string last_name
         boolean is_active
@@ -131,7 +141,7 @@ El `Engine` administra el dialecto y el pool. `Connection` representa acceso SQL
 
 SQLite activa foreign keys en cada conexión. Sus tests usan una conexión in-memory conservada por `StaticPool` por prueba y sesiones independientes. PostgreSQL usa el pool con pre-ping. `UTCDateTime` valida fechas conscientes de zona, almacena UTC y reconstruye UTC al leer. SQLite guarda la forma naive normalizada. PostgreSQL usa la representación de instante de timestamptz. Las operaciones de dinero mantienen una moneda por orden y los reportes agrupan por moneda.
 
-Alembic define la revisión `080001` con DDL estable. La metadata alimenta `alembic check` y el esquema de desarrollo se crea con migraciones. `create_all` se reserva para fixtures SQLite. Los mensajes operativos omiten parámetros y datos sensibles. Las URLs de desarrollo se configuran mediante entorno. La infraestructura publica Postgres solo en loopback.
+Alembic conserva la revisión `080001` del esquema inicial. La revisión `090001` añade el hash nullable y preserva usuarios de la CLI y del seed. La metadata alimenta `alembic check` y el esquema de desarrollo se crea con migraciones. `create_all` se reserva para fixtures SQLite. Los mensajes operativos omiten parámetros y datos sensibles. Las URLs de desarrollo se configuran mediante entorno. La infraestructura publica Postgres solo en loopback.
 
 La capa de servicios abre la transacción y propaga errores de negocio. Los errores SQL esperados se traducen con excepción encadenada y mensaje general. Los errores inesperados se propagan. La aplicación no comparte una sesión entre threads. SQLite in-memory y sus fixtures se usan de forma secuencial. PostgreSQL se comprueba por separado para restricciones, precisión, fechas y transacciones.
 
@@ -149,4 +159,4 @@ flowchart LR
     F --> G
 ```
 
-La suite cuenta SQL para comparar lazy loading con carga anticipada en la misma prueba. La estrategia evita pruebas dependientes de tiempo. El workflow usa un Postgres efímero y exige el marker asociado. El Módulo 09 usará estas capas desde la futura API y evolucionará la seguridad de usuarios mediante migraciones. [ADR 0001](adr/0001-select-sqlalchemy.md) · [Roadmap](ROADMAP.md)
+La suite cuenta SQL para comparar lazy loading con carga anticipada en la misma prueba. La estrategia evita pruebas dependientes de tiempo. El workflow usa un Postgres efímero y exige el marker asociado. La API verifica el JWT y la cuenta activa antes de resolver las operaciones protegidas. Las consultas y escrituras HTTP de órdenes se filtran por propietario. Los servicios conservan el commit y rollback por operación. HTTPX verifica contratos ASGI, y aiohttp recorre el flujo con Uvicorn y un puerto efímero de loopback. [ADR 0001](adr/0001-select-sqlalchemy.md) · [Roadmap](ROADMAP.md)

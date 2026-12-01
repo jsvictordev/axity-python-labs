@@ -2,6 +2,8 @@
 
 import logging
 from collections.abc import Sequence
+from decimal import Decimal
+from operator import attrgetter
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
@@ -29,6 +31,7 @@ from .validation import (
 )
 
 logger = logging.getLogger(__name__)
+_item_snapshot = attrgetter("product_id", "product_name", "quantity", "unit_price")
 _NEXT_STATUS = {
     OrderStatus.PENDING: OrderStatus.CONFIRMED,
     OrderStatus.CONFIRMED: OrderStatus.PROCESSING,
@@ -67,11 +70,19 @@ class UserService:
     def __init__(self, factory: SessionFactory):
         self.factory = factory
 
-    def create(self, email: str, first_name: str, last_name: str) -> User:
+    def create(
+        self,
+        email: str,
+        first_name: str,
+        last_name: str,
+        *,
+        password_hash: str | None = None,
+    ) -> User:
         with write_transaction(self.factory) as session:
             user = UserRepository(session).create(
                 User(
                     email=normalize_email(email),
+                    password_hash=password_hash,
                     first_name=clean_text(first_name, 100, "First name"),
                     last_name=clean_text(last_name, 100, "Last name"),
                 )
@@ -100,16 +111,29 @@ class UserService:
             )
 
     def update(
-        self, identifier: UUID, *, email: str, first_name: str, last_name: str
+        self,
+        identifier: UUID,
+        *,
+        email: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
     ) -> User:
         with write_transaction(self.factory) as session:
             repository = UserRepository(session)
             user = _require_user(repository.get_by_id(identifier, lock=True))
             repository.update(
                 user,
-                email=normalize_email(email),
-                first_name=clean_text(first_name, 100, "First name"),
-                last_name=clean_text(last_name, 100, "Last name"),
+                email=user.email if email is None else normalize_email(email),
+                first_name=(
+                    user.first_name
+                    if first_name is None
+                    else clean_text(first_name, 100, "First name")
+                ),
+                last_name=(
+                    user.last_name
+                    if last_name is None
+                    else clean_text(last_name, 100, "Last name")
+                ),
             )
             _flush_user(session)
             session.refresh(user)
@@ -176,9 +200,11 @@ class OrderService:
         logger.info("Order created")
         return order
 
-    def get(self, identifier: UUID) -> Order:
+    def get(self, identifier: UUID, *, owner_id: UUID | None = None) -> Order:
         with read_session(self.factory) as session:
-            return _require_order(OrderRepository(session).get_by_id(identifier))
+            return _require_order(
+                OrderRepository(session).get_by_id(identifier, owner_id=owner_id)
+            )
 
     def get_by_number(self, number: str) -> Order:
         with read_session(self.factory) as session:
@@ -200,9 +226,11 @@ class OrderService:
                 offset=offset,
             )
 
-    def _pending(self, session: Session, identifier: UUID) -> Order:
+    def _pending(
+        self, session: Session, identifier: UUID, owner_id: UUID | None
+    ) -> Order:
         order = _require_order(
-            OrderRepository(session).get_by_id(identifier, lock=True)
+            OrderRepository(session).get_by_id(identifier, lock=True, owner_id=owner_id)
         )
         if order.status is not OrderStatus.PENDING:
             raise InvalidOrderStateError(
@@ -217,20 +245,80 @@ class OrderService:
             raise OrderItemNotFoundError("Order item not found.")
         return found
 
-    def add_item(self, identifier: UUID, data: ItemInput) -> Order:
+    def replace(
+        self,
+        identifier: UUID,
+        items: Sequence[ItemInput],
+        *,
+        currency: str,
+        owner_id: UUID,
+    ) -> Order:
+        if not items:
+            raise ValidationError("An order requires at least one item.")
         with write_transaction(self.factory) as session:
-            order = self._pending(session, identifier)
+            order = self._pending(session, identifier, owner_id)
+            code = currency_code(currency)
+            replacement = [build_item(item) for item in items]
+            if list(map(_item_snapshot, order.items)) != list(
+                map(_item_snapshot, replacement)
+            ):
+                order.items = replacement
+                order.updated_at = utc_now()
+            order.currency = code
+            session.flush()
+        return order
+
+    def add_item(
+        self, identifier: UUID, data: ItemInput, *, owner_id: UUID | None = None
+    ) -> Order:
+        with write_transaction(self.factory) as session:
+            order = self._pending(session, identifier, owner_id)
             order.items.append(build_item(data))
             order.updated_at = utc_now()
             session.flush()
         logger.info("Order item added")
         return order
 
-    def update_item(self, identifier: UUID, item_id: UUID, data: ItemInput) -> Order:
+    def update_item(
+        self,
+        identifier: UUID,
+        item_id: UUID,
+        data: ItemInput,
+        *,
+        owner_id: UUID | None = None,
+    ) -> Order:
+        return self.patch_item(
+            identifier,
+            item_id,
+            product_id=data.product_id,
+            product_name=data.product_name,
+            quantity=data.quantity,
+            unit_price=data.unit_price,
+            owner_id=owner_id,
+        )
+
+    def patch_item(
+        self,
+        identifier: UUID,
+        item_id: UUID,
+        *,
+        product_id: str | None = None,
+        product_name: str | None = None,
+        quantity: int | None = None,
+        unit_price: Decimal | None = None,
+        owner_id: UUID | None = None,
+    ) -> Order:
         with write_transaction(self.factory) as session:
-            order = self._pending(session, identifier)
+            order = self._pending(session, identifier, owner_id)
             item = self._item(order, item_id)
-            replacement = build_item(data)
+            replacement = build_item(
+                ItemInput(
+                    item.product_id if product_id is None else product_id,
+                    item.product_name if product_name is None else product_name,
+                    item.quantity if quantity is None else quantity,
+                    item.unit_price if unit_price is None else unit_price,
+                )
+            )
             item.product_id = replacement.product_id
             item.product_name = replacement.product_name
             item.quantity = replacement.quantity
@@ -239,9 +327,11 @@ class OrderService:
         logger.info("Order item updated")
         return order
 
-    def remove_item(self, identifier: UUID, item_id: UUID) -> Order:
+    def remove_item(
+        self, identifier: UUID, item_id: UUID, *, owner_id: UUID | None = None
+    ) -> Order:
         with write_transaction(self.factory) as session:
-            order = self._pending(session, identifier)
+            order = self._pending(session, identifier, owner_id)
             item = self._item(order, item_id)
             if len(order.items) == 1:
                 raise ValidationError("An order must retain at least one item.")
@@ -265,7 +355,9 @@ class OrderService:
         logger.info("Order status advanced")
         return order
 
-    def delete(self, identifier: UUID) -> None:
+    def delete(self, identifier: UUID, *, owner_id: UUID | None = None) -> None:
         with write_transaction(self.factory) as session:
-            OrderRepository(session).delete(self._pending(session, identifier))
+            OrderRepository(session).delete(
+                self._pending(session, identifier, owner_id)
+            )
         logger.info("Order deleted")

@@ -5,7 +5,7 @@ Las versiones posteriores se desarrollarán sobre el mismo proyecto, lockfile, s
 | Módulo | Versión | Depende de | Entrega prevista | Estado |
 |---|---|---|---|---|
 | 08 · Data Access and ORM | 0.1.0 | Python y datos de Fundamental | ORM, Core, dos motores, migraciones y pruebas | Validado localmente |
-| 09 · FastAPI and Authentication | 0.2.0 | Servicios y migraciones de 08 | API, contratos y autenticación | Pendiente |
+| 09 · FastAPI and Authentication | 0.2.0 | Servicios y migraciones de 08 | API, contratos y autenticación | Validado localmente |
 | 10 · Testing and TDD | 0.3.0 | Modelos y API | Cancelación con TDD y ampliación de regresiones | Pendiente |
 | 11 · Concurrency and Performance | 0.4.0 | Casos de uso y suite | Medición y operaciones concurrentes | Pendiente |
 | 12 · SOLID Principles | 0.5.0 | Casos y cuellos de botella conocidos | Contratos y responsabilidades refactorizadas | Pendiente |

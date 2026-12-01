@@ -198,3 +198,106 @@ def test_postgres_migrations_and_transaction_parity(postgres_engine: Engine) -> 
         command.upgrade(cfg, "head")
         command.check(cfg)
     assert_schema(engine)
+
+
+def test_password_migration_preserves_legacy_users(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy import text
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+pysqlite:///{tmp_path / 'legacy.db'}")
+    cfg = Config(str(INI))
+    engine = make_engine(load_settings())
+    identifier = uuid4()
+    try:
+        command.upgrade(cfg, "080001")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, first_name, last_name, "
+                    "created_at, updated_at) "
+                    "VALUES (:id, 'legacy@example.org', 'First', 'Last', "
+                    "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ),
+                {"id": identifier.hex},
+            )
+        command.upgrade(cfg, "head")
+        user = UserService(sessions(engine)).get(identifier)
+        assert user.password_hash is None
+        assert user.email == "legacy@example.org"
+        command.downgrade(cfg, "080001")
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT email FROM users")) == user.email
+        assert "password_hash" not in {
+            column["name"] for column in inspect(engine).get_columns("users")
+        }
+        command.upgrade(cfg, "head")
+        assert UserService(sessions(engine)).get(identifier).id == identifier
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.postgresql
+@pytest.mark.asyncio
+async def test_postgres_api_auth_and_owned_order(postgres_engine: Engine) -> None:
+    from httpx import ASGITransport, AsyncClient
+    from pydantic import SecretStr
+
+    from order_management.api.app import create_app
+    from order_management.api_settings import APISettings
+
+    engine = postgres_engine
+    config = Config(str(INI))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+    settings = APISettings(
+        app_env="test",
+        database=Settings(engine.url),
+        jwt_secret_key=SecretStr("fixture-only.postgresql.0123456789"),
+    )
+    app = create_app(settings)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        assert (await client.get("/health/ready")).status_code == 200
+        email = "postgres-api@example.org"
+        password = "a fixture password phrase"
+        user = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": email,
+                "first_name": "PostgreSQL",
+                "last_name": "Fixture",
+                "password": password,
+            },
+        )
+        assert user.status_code == 201, user.text
+        login = await client.post(
+            "/api/v1/auth/login", data={"username": email, "password": password}
+        )
+        assert login.status_code == 200, login.text
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        payload = {
+            "currency": "USD",
+            "items": [
+                {
+                    "product_id": "P",
+                    "product_name": "Product",
+                    "quantity": 3,
+                    "unit_price": "0.105",
+                }
+            ],
+        }
+        order = await client.post("/api/v1/orders", json=payload, headers=headers)
+        assert order.status_code == 201, order.text
+        assert order.json()["user_id"] == user.json()["id"]
+        assert order.json()["total"] == "0.33"
+        location = order.headers["Location"]
+        updated = await client.put(
+            location, json={**payload, "currency": "EUR"}, headers=headers
+        )
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["currency"] == "EUR"
+        assert (await client.delete(location, headers=headers)).status_code == 204

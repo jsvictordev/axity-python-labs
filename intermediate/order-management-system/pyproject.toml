@@ -1,13 +1,13 @@
 [project]
 name = "order-management-system"
-version = "0.1.0"
+version = "0.2.0"
 description = "Order Management System"
 authors = [
     {name = "Victor R. Jose", email = "jsvictordev@gmail.com"}
 ]
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["SQLAlchemy>=2.0,<3", "alembic>=1.16,<2", "psycopg[binary]>=3.2,<4"]
+dependencies = ["SQLAlchemy>=2.0,<3", "alembic>=1.16,<2", "psycopg[binary]>=3.2,<4", "fastapi (>=0.129,<1)", "uvicorn (>=0.30,<1)", "pydantic (>=2,<3)", "pydantic-settings (>=2,<3)", "pyjwt (>=2.10,<3)", "argon2-cffi (>=23,<26)", "python-multipart (>=0.0.18,<1)", "email-validator (>=2,<3)"]
 
 [project.scripts]
 oms = "order_management.main:main"
@@ -29,12 +29,17 @@ dev = [
     "mypy (>=1.18,<3)",
     "pyright (>=1.1.400,<2)",
     "pre-commit (>=4,<5)",
-    "PyYAML>=6,<7"
+    "PyYAML>=6,<7",
+    "httpx (>=0.28,<1)",
+    "aiohttp (>=3.11,<4)",
+    "pytest-asyncio (>=1,<2)"
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["postgresql: integration tests in a separate PostgreSQL test database"]
+asyncio_default_fixture_loop_scope = "function"
+
+markers = ["postgresql: integration tests in a separate PostgreSQL test database", "http_socket: end-to-end HTTP tests on loopback"]
 addopts = "-ra --strict-markers --strict-config"
 
 [tool.coverage.run]

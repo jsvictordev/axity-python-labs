@@ -1,10 +1,10 @@
-# Order Management System — v0.1.0
+# Order Management System — v0.2.0
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
-![Pruebas](https://img.shields.io/badge/pruebas-50%20aprobadas-brightgreen)
-![Cobertura combinada](https://img.shields.io/badge/cobertura-98.97%25-brightgreen)
+![Pruebas](https://img.shields.io/badge/pruebas-76%20aprobadas-brightgreen)
+![Cobertura combinada](https://img.shields.io/badge/cobertura-98.78%25-brightgreen)
 
-El OMS administra usuarios y órdenes comerciales. Su primera etapa conserva el historial de las líneas, aplica reglas de edición y calcula totales monetarios con transacciones verificables. El Módulo 08 expone servicios Python y una CLI local. Los siguientes módulos ampliarán este mismo proyecto.
+El OMS administra usuarios y órdenes comerciales con una API REST autenticada, servicios Python y una CLI local. Conserva el historial de líneas, calcula totales monetarios y aplica las reglas de edición dentro de transacciones verificables.
 
 - Usuarios con email normalizado y único, edición, activación, desactivación y eliminación condicionada al historial.
 - Órdenes con líneas históricas, estados, listado paginado, actualización de artículos pendientes y eliminación controlada.
@@ -57,6 +57,22 @@ docker compose -f infrastructure/docker-compose.yml stop
 
 Los valores de [.env.example](.env.example) son ficticios. La aplicación lee variables del proceso y no carga archivos dotenv automáticamente. Si usas Compose con un env-file, exporta las variables requeridas también al proceso del OMS. `DB_ECHO` admite `true` o `false`, con parámetros SQL ocultos. Los límites `DB_POOL_SIZE` y `DB_MAX_OVERFLOW` se aplican a PostgreSQL. `LOG_LEVEL` admite DEBUG, INFO, WARNING y ERROR. Para alternar entre motores, ajusta o elimina `DATABASE_URL` antes de ejecutar Alembic o la CLI.
 
+## API REST
+
+Desde el directorio del OMS, usa la misma `DATABASE_URL` para la migración y el servidor.
+
+```bash
+poetry run alembic upgrade head
+export JWT_SECRET_KEY="$(poetry run python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+poetry run python -m order_management.api
+```
+
+La API escucha en `127.0.0.1:8000` por defecto. Swagger UI está en `/docs`, ReDoc en `/redoc` y el esquema en `/openapi.json`. Para probarla, registra una cuenta en `POST /api/v1/auth/register` y usa **Authorize** en Swagger con el email como `username`. El login devuelve un token de acceso que se envía como `Authorization: Bearer <token>`.
+
+El arranque requiere `JWT_SECRET_KEY`. Configura `APP_HOST`, `APP_PORT` y `LOG_LEVEL` para el servidor, y `CORS_ALLOWED_ORIGINS` como una lista JSON de orígenes explícitos. La revisión `090001` conserva usuarios preexistentes con hash nulo. Usa el registro HTTP con un email disponible para crear una cuenta con contraseña.
+
+[Contratos, ejemplos cURL y ejercicios](docs/modules/module-09-fastapi/README.md)
+
 ## CLI
 
 ```bash
@@ -93,12 +109,14 @@ order-management-system/
 ├── src/order_management/
 │   ├── config.py, database.py, models.py, validation.py
 │   ├── repositories.py, services.py, queries.py, seed.py
-│   └── exceptions.py, main.py, __main__.py, __init__.py
-├── alembic/                  # entorno y revisión 080001
+│   ├── exceptions.py, main.py, __main__.py, __init__.py
+│   ├── api_settings.py, auth_service.py
+│   └── api/, schemas/, security/
+├── alembic/                  # revisiones 080001 y 090001
 ├── infrastructure/           # Compose de PostgreSQL
 ├── scripts/                  # seed de demostración
 ├── data/                     # argumentos JSON ficticios
-├── tests/                    # SQLite, PostgreSQL, CLI y validadores
+├── tests/                    # CLI, servicios, migraciones y HTTP
 ├── docs/                     # arquitectura, evidencia y roadmap
 └── alembic.ini, pyproject.toml, poetry.lock, poetry.toml
 ```
@@ -107,6 +125,7 @@ order-management-system/
 
 ```bash
 poetry run pytest -m 'not postgresql' -W error
+poetry run pytest -m http_socket -W error
 poetry run isort --check-only src tests scripts alembic
 poetry run black --check src tests scripts alembic
 poetry run ruff check src tests scripts alembic
@@ -126,15 +145,15 @@ REQUIRE_POSTGRESQL=1 poetry run pytest --cov=order_management --cov-branch \
   --junitxml=junit.xml -W error
 ```
 
-La suite completa registró **50 aprobadas, cero fallos, cero omitidas y cero advertencias**, con **98,97 %** de cobertura combinada frente al umbral de 95 %. La suite seleccionada de SQLite aprobó 49 pruebas. La revisión inicial `080001` pasó el ciclo upgrade → downgrade → upgrade y `alembic check` en ambos motores. Ejecuta downgrade únicamente en una base desechable.
+La suite completa registró **76 aprobadas** y **98,78 %** de cobertura combinada frente al umbral de 95 %. Alembic pasó el ciclo upgrade → downgrade → upgrade y `alembic check` en ambos motores. El downgrade de `090001` elimina los hashes de contraseña. Ejecuta downgrade en una base desechable.
 
-Los hooks de pre-commit en la raíz ejecutan isort, Black, Ruff y mypy dentro del proyecto cuando cambian archivos relevantes del OMS. Desde la raíz puedes validar con `intermediate/order-management-system/.venv/bin/pre-commit run --files intermediate/order-management-system/pyproject.toml`. El [workflow acumulativo](../../.github/workflows/intermediate-oms-ci.yml) ejecuta SQLite y PostgreSQL obligatorio, los gates de calidad y publica HTML, XML y JUnit. Sus comandos se validaron localmente. La primera ejecución remota queda pendiente.
+Los hooks de pre-commit en la raíz ejecutan isort, Black, Ruff y mypy dentro del proyecto cuando cambian archivos relevantes del OMS. Desde la raíz puedes validar con `intermediate/order-management-system/.venv/bin/pre-commit run --files intermediate/order-management-system/pyproject.toml`. El [workflow acumulativo](../../.github/workflows/intermediate-oms-ci.yml) ejecuta HTTP con SQLite y PostgreSQL, exige las pruebas PostgreSQL y publica HTML, XML y JUnit. Sus comandos se validaron localmente.
 
 ## Límites y resolución de problemas
 
 - Si la CLI informa un error de persistencia en una base recién creada, confirma `DATABASE_URL` y aplica `alembic upgrade head`.
 - Si PostgreSQL no conecta, comprueba la salud del contenedor, el puerto y el nombre de la base. Las pruebas exigen una URL de test distinta de la de desarrollo.
 - SQLite usa afinidad numérica y no replica la precisión de PostgreSQL en agregaciones grandes. PostgreSQL es la referencia de exactitud de persistencia.
-- Las órdenes son de una sola moneda y no aplican impuestos, descuentos, pagos ni cancelación en esta versión. Las credenciales de usuario quedan para la migración del Módulo 09.
+- Las órdenes son de una sola moneda y no aplican impuestos, descuentos, pagos ni cancelación en esta versión.
 
-[Módulo 08 · README académico](docs/modules/module-08-data-access-and-orm/README.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [ADR de persistencia](docs/adr/0001-select-sqlalchemy.md)
+[Módulo 09 · README académico](docs/modules/module-09-fastapi/README.md) · [Módulo 08 · README académico](docs/modules/module-08-data-access-and-orm/README.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [ADR de persistencia](docs/adr/0001-select-sqlalchemy.md)
