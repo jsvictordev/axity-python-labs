@@ -180,3 +180,25 @@ flowchart LR
 ```
 
 La revisión `100001` conserva las filas y agrega `ck_orders_cancellation_audit`. El actor coincide con el propietario cubierto por la FK existente. La auditoría puede estar ausente en órdenes históricas. Un downgrade conserva el estado y elimina la auditoría. La suite verifica escrituras simultáneas de cancelación y el cruce entre cancelación y reemplazo en PostgreSQL. SQLite serializa escritores con `BEGIN IMMEDIATE`. Las pruebas de servicios, ASGI, Hypothesis y aiohttp complementan las verificaciones de los dos motores. [ADR 0002](adr/0002-cancellation-audit-and-idempotency.md) · [Estrategia de pruebas](modules/module-10-testing-and-tdd/TEST_STRATEGY.md)
+
+
+## Disponibilidad externa y analítica
+
+```mermaid
+flowchart LR
+    HTTP["JWT y UUID de orden"] --> Router["Router de inventario"]
+    Router --> Service["InventoryService"]
+    Service --> Read["OrderService.get con ownership en un thread"]
+    Read --> Snapshot["Cerrar Session. Snapshot de SKU y cantidades"]
+    Snapshot --> Fetch["Agrupar y consultar con TaskGroup"]
+    Fetch --> Client["AsyncClient y semáforo en lifespan"]
+    Client --> Provider["Proveedor configurado o Smocker"]
+    Provider --> DTO["Disponibilidad consolidada"]
+    CLI["CLI"] --> Analytics["Snapshots de órdenes sintéticas"]
+    Analytics --> Workers["Secuencial, threads o procesos spawn"]
+    Workers --> Artifact["JSON o perfil local"]
+```
+
+El proveedor recibe identificadores normalizados. Los DTO de inventario son independientes de los modelos SQLAlchemy. Los resultados distinguen falta de stock, producto no reconocido y error técnico. El pool HTTP y el semáforo se comparten por instancia. El presupuesto abarca cola, intentos y backoff. La conexión SQL se cierra antes de esperar un permiso de red.
+
+Las mediciones de CPU tienen su propio flujo por CLI y transfieren dataclasses serializables. Los pools de procesos viven solo durante cada medición. Los reportes y perfiles quedan como artifacts locales. El esquema comercial permanece en la revisión `100001`. [Decisión de concurrencia](adr/0003-bounded-inventory-fanout.md) · [Laboratorio](docs/modules/module-11-concurrency-and-performance/README.md)

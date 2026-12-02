@@ -12,6 +12,11 @@ on:
       - '.github/workflows/intermediate-oms-ci.yml'
       - '.pre-commit-config.yaml'
   workflow_dispatch:
+    inputs:
+      run_benchmarks:
+        description: Generate local performance reports
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,18 +66,37 @@ jobs:
           poetry run mypy src tests scripts alembic
           poetry run pyright src tests scripts alembic
       - name: Unit, Hypothesis, SQLite and ASGI tests
-        run: poetry run pytest -m 'not postgresql and not http_socket' -W error
+        run: poetry run pytest -m 'not postgresql and not http_socket and not smocker' -W error
       - name: Live HTTP with aiohttp
         run: poetry run pytest -m http_socket -W error
-      - name: Full suite with required PostgreSQL and coverage
+      - name: Start and register Smocker inventory fixtures
+        id: inventory
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          docker compose -f infrastructure/docker-compose.yml --profile inventory up -d --no-deps smocker
+          poetry run python scripts/register_inventory_mocks.py
+      - name: Full suite with required PostgreSQL, Smocker and coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.inventory.outcome == 'success' }}
         env:
           REQUIRE_POSTGRESQL: '1'
+          REQUIRE_SMOCKER: '1'
+          OMS_TEST_SMOCKER_URL: http://127.0.0.1:18090
           OMS_TEST_DATABASE_URL: postgresql+psycopg://oms_ci:oms_ephemeral_ci_password@127.0.0.1:${{ job.services.postgres.ports[5432] }}/order_management_test
         run: >-
           poetry run pytest --cov=order_management --cov-branch
           --cov-report=term-missing --cov-report=html --cov-report=xml --cov-report=json
           --junitxml=junit.xml -W error
+      - name: Optional performance measurements
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_benchmarks }}
+        timeout-minutes: 3
+        run: |
+          poetry run oms benchmark io --products 25 --concurrency 5 --repetitions 3
+          poetry run oms benchmark cpu --size medium --workers 2 --repetitions 3
+          poetry run oms benchmark micro
+          poetry run oms profile analytics --size medium
+      - name: Stop Smocker
+        if: ${{ !cancelled() }}
+        run: docker compose -f infrastructure/docker-compose.yml --profile inventory stop smocker
       - name: Publish test and coverage reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4.6.2
@@ -84,3 +108,4 @@ jobs:
             intermediate/order-management-system/coverage.json
             intermediate/order-management-system/htmlcov/
             intermediate/order-management-system/junit.xml
+            intermediate/order-management-system/artifacts/performance/

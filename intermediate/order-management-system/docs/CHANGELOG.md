@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] — 2026-12-01
+
+### Added
+
+- Consulta de inventario por orden propia con agrupación de SKU, semáforo por instancia ASGI y resultados parciales.
+- Cliente HTTPX reutilizable en cada estrategia, timeouts por fase, deadline global asíncrono y reintentos acotados.
+- Perfil Smocker con fixtures de disponibilidad, errores y latencia.
+- Analítica CPU-bound en centavos con threads y procesos spawn, benchmarks, timeit y profiling.
+- Pruebas de concurrencia, cancelación, Smocker, red local y equivalencia analítica.
+
+### Changed
+
+- HTTPX es dependencia de producción. CI incorpora Smocker y permite mediciones opcionales en ejecución manual.
+- OpenAPI y la colección HTTP incluyen el endpoint de inventario. La revisión Alembic permanece en `100001`.
+
+### Security
+
+- La lectura de inventario exige propiedad de la orden y el proveedor se configura en el servidor. HTTP se admite en loopback y el proveedor remoto requiere HTTPS.
+- Las respuestas externas se validan y tienen un límite de cuerpo. El fan-out, los pools y los workers se mantienen acotados.
+
 ## [0.3.0] — 2026-12-01
 
 ### Added

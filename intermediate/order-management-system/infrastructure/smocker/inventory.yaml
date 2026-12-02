@@ -1,0 +1,98 @@
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-001
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-001", "product_name": "Demo PROD-001", "available_quantity": 150, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 30ms
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-002
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-002", "product_name": "Demo PROD-002", "available_quantity": 2, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 60ms
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-003
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-003", "product_name": "Demo PROD-003", "available_quantity": 0, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 20ms
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-004
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-004", "product_name": "Demo PROD-004", "available_quantity": 150, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 200ms
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-005
+  response:
+    status: 404
+    headers:
+      Content-Type: application/json
+    body: '{"error": "404"}'
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-006
+  response:
+    status: 503
+    headers:
+      Content-Type: application/json
+    body: '{"error": "503"}'
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-007
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{'
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-008
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-008", "product_name": "Demo PROD-008", "available_quantity": 150, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 6s
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-009
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-009", "product_name": "Demo PROD-009", "available_quantity": 150, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 90ms
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-010
+  response:
+    status: 429
+    headers:
+      Content-Type: application/json
+      Retry-After: "1"
+    body: '{"error": "429"}'
+- request:
+    method: GET
+    path: /api/v1/inventory/PROD-009
+  context:
+    times: 1
+  response:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body: '{"product_id": "PROD-009", "product_name": "Demo PROD-009", "available_quantity": 150, "reserved_quantity": 20, "warehouse": "MX-OAX-001", "updated_at": "2026-01-15T12:00:00Z"}'
+    delay: 30ms

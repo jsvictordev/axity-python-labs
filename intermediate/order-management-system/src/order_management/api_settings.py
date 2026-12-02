@@ -7,13 +7,14 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .config import Settings, load_settings
+from .inventory.settings import InventorySettings
 
 
 class APISettings(BaseSettings):
     model_config = SettingsConfigDict(hide_input_in_errors=True)
 
     app_name: str = "Order Management API"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     app_env: Literal["local", "test", "staging", "production"] = "local"
     app_host: str = "127.0.0.1"
     app_port: Annotated[int, Field(ge=1, le=65535)] = 8000
@@ -27,6 +28,7 @@ class APISettings(BaseSettings):
     cors_allowed_origins: list[str] = Field(default_factory=list)
     swagger_enabled: bool = True
     redoc_enabled: bool = True
+    inventory: InventorySettings = Field(default_factory=InventorySettings)
     database: Settings = Field(default_factory=load_settings, repr=False)
 
     @field_validator("jwt_secret_key")

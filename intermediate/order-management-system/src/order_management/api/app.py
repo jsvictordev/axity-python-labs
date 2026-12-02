@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from secrets import token_urlsafe
 
+import httpx
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,8 @@ from starlette.exceptions import HTTPException
 from ..api_settings import APISettings
 from ..database import make_engine, sessions
 from ..exceptions import OrderManagementError
+from ..inventory.clients import open_async_inventory_client
+from ..inventory.fetch import AsyncInventoryFetcher
 from ..schemas.contracts import ErrorResponse
 from ..security.passwords import hash_password
 from .dependencies import bearer
@@ -22,7 +25,11 @@ from .middleware import RequestContextMiddleware, UnexpectedErrorMiddleware
 from .v1.router import router as v1_router
 
 
-def create_app(settings: APISettings | None = None) -> FastAPI:
+def create_app(
+    settings: APISettings | None = None,
+    *,
+    inventory_transport: httpx.AsyncBaseTransport | None = None,
+) -> FastAPI:
     settings = APISettings() if settings is None else settings
 
     @asynccontextmanager
@@ -34,7 +41,11 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
         engine = make_engine(settings.database)
         application.state.session_factory = sessions(engine)
         try:
-            yield
+            async with open_async_inventory_client(
+                settings.inventory, inventory_transport
+            ) as client:
+                application.state.inventory_fetcher = AsyncInventoryFetcher(client)
+                yield
         finally:
             await run_in_threadpool(engine.dispose)
 

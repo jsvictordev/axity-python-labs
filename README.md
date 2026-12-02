@@ -40,7 +40,7 @@ Los módulos 08 a 15 evolucionan un único [Order Management System](intermediat
 | 08. Acceso a datos y ORM | [CRUD, SQLAlchemy, Alembic y pruebas SQLite/PostgreSQL](intermediate/order-management-system/docs/modules/module-08-data-access-and-orm/README.md) | 0.1.0 |
 | 09. APIs web con FastAPI | [API, autenticación JWT y pruebas HTTP](intermediate/order-management-system/docs/modules/module-09-fastapi/README.md) | 0.2.0 |
 | 10. Pruebas y TDD | [Cancelación, TDD y Hypothesis](intermediate/order-management-system/docs/modules/module-10-testing-and-tdd/README.md) | 0.3.0 |
-| 11. Concurrencia y rendimiento | Medición y procesamiento concurrente | 0.4.0 |
+| 11. Concurrencia y rendimiento | [Inventario concurrente y analítica](intermediate/order-management-system/docs/modules/module-11-concurrency-and-performance/README.md) | 0.4.0 |
 | 12. Principios SOLID | Refactorización de contratos y dependencias | 0.5.0 |
 | 13. Patrones de diseño | Patrones aplicados al OMS | 0.6.0 |
 | 14. Ciencia de datos | Análisis de datos de órdenes | 0.7.0 |

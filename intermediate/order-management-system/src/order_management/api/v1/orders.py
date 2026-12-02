@@ -1,12 +1,16 @@
 """Authenticated order and item operations."""
 
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response
 
+from ...inventory.fetch import AsyncInventoryFetcher
+from ...inventory.models import InventoryCheckResult
+from ...inventory.service import InventoryService
 from ...models import OrderStatus
 from ...schemas.contracts import (
+    ErrorResponse,
     OrderCancelRequest,
     OrderCreate,
     OrderItemCreate,
@@ -127,4 +131,32 @@ def cancel_order(
 ) -> OrderResponse:
     return OrderResponse.model_validate(
         orders.cancel_order(order_id, user.id, data.reason)
+    )
+
+
+@router.get(
+    "/{order_id}/inventory",
+    operation_id="check_order_inventory",
+    summary="Verify inventory for an owned order",
+    description=(
+        "Read stock without reserving it. HTTP 200 may include unverified items. "
+        "A total failure returns 503, or 504 if the batch deadline was exceeded."
+    ),
+    responses={
+        503: {
+            "model": ErrorResponse,
+            "description": "Provider or database unavailable",
+        },
+        504: {
+            "model": ErrorResponse,
+            "description": "Deadline exceeded without useful results",
+        },
+    },
+)
+async def check_inventory(
+    order_id: UUID, user: ActiveUser, orders: Orders, request: Request
+) -> InventoryCheckResult:
+    fetcher = cast(AsyncInventoryFetcher, request.app.state.inventory_fetcher)
+    return await InventoryService(orders, fetcher).check_order_inventory(
+        order_id, user.id, request_id=request.state.request_id
     )

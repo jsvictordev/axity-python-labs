@@ -386,7 +386,7 @@ async def test_health_openapi_cors_logging_and_errors(
         == 200
     )
     schema = (await client.get("/openapi.json")).json()
-    assert schema["info"]["version"] == "0.3.0"
+    assert schema["info"]["version"] == "0.4.0"
     assert schema["paths"][ORDERS]["get"]["security"]
     assert (
         schema["components"]["securitySchemes"]["OAuth2PasswordBearer"]["flows"][
@@ -630,3 +630,135 @@ async def test_cancel_maps_persistence_failure(
     )
     assert_error(response, 503, "database_unavailable")
     service.cancel_order.assert_called_once_with(order_id, identifier, reason)
+
+
+@pytest.mark.asyncio
+@pytest.mark.security
+async def test_inventory_ownership_partial_results_and_read_only(
+    application: FastAPI, caplog: pytest.LogCaptureFixture
+) -> None:
+    from asyncio import Event
+
+    import httpx
+
+    from order_management.inventory.models import InventoryCheckStatus
+
+    seen: list[str] = []
+    hold = Event()
+
+    async def provider(request: httpx.Request) -> httpx.Response:
+        product = request.url.path.rsplit("/", 1)[-1]
+        seen.append(product)
+        if product == "PROD-ERR":
+            return httpx.Response(503)
+        if product == "PROD-SLOW":
+            await hold.wait()
+        return httpx.Response(
+            200,
+            json={
+                "product_id": product,
+                "product_name": "Demo",
+                "available_quantity": 3,
+                "reserved_quantity": 50,
+                "warehouse": "MX",
+                "updated_at": "2026-01-15T12:00:00Z",
+            },
+        )
+
+    from order_management.inventory.settings import InventorySettings
+
+    settings = application.state.settings.model_copy(
+        update={
+            "inventory": InventorySettings(
+                max_products_per_request=3,
+                max_retry_attempts=1,
+                total_timeout_seconds=0.1,
+            )
+        }
+    )
+    app = create_app(settings, inventory_transport=httpx.MockTransport(provider))
+    caplog.set_level("INFO", logger="order_management.inventory.service")
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        await register(client, "inventory-owner@example.org")
+        await register(client, "inventory-peer@example.org")
+        owner = await credentials(client, "inventory-owner@example.org")
+        peer = await credentials(client, "inventory-peer@example.org")
+
+        payload = {
+            "items": [
+                {**ITEM, "quantity": 2},
+                {**ITEM, "quantity": 2},
+                {**ITEM, "product_id": "PROD-ERR"},
+                {**ITEM, "product_id": "PROD-SLOW"},
+            ]
+        }
+        created = await client.post(ORDERS, json=payload, headers=owner)
+        path = created.headers["Location"]
+        endpoint = f"{path}/inventory"
+        assert_error(await client.get(endpoint), 401, "unauthorized")
+        assert_error(
+            await client.get(endpoint, headers={"Authorization": "Bearer invalid"}),
+            401,
+            "unauthorized",
+        )
+        assert_error(await client.get(endpoint, headers=peer), 404, "not_found")
+        assert_error(
+            await client.get(f"{ORDERS}/{uuid4()}/inventory", headers=owner),
+            404,
+            "not_found",
+        )
+        assert_error(
+            await client.get(f"{ORDERS}/bad/inventory", headers=owner),
+            422,
+            "validation_error",
+        )
+        assert seen == []
+
+        result = await client.get(endpoint, headers=owner)
+        assert result.status_code == 200, result.text
+        body = result.json()
+        assert body["total_products"] == 3 and body["failed_products"] == 2
+        assert body["insufficient_products"] == 1 and body["available_products"] == 0
+        assert not body["verification_complete"] and not body["all_available"]
+        assert [item["status"] for item in body["items"]] == [
+            InventoryCheckStatus.INSUFFICIENT,
+            InventoryCheckStatus.ERROR,
+            InventoryCheckStatus.TIMEOUT,
+        ]
+        assert body["items"][0]["requested_quantity"] == 4
+        assert len(seen) == 3
+        assert result.headers["x-request-id"] in caplog.text
+        assert (await client.get(path, headers=owner)).json() == created.json()
+        schema = (await client.get("/openapi.json")).json()
+        operation = schema["paths"][f"{ORDERS}/{{order_id}}/inventory"]["get"]
+        assert operation["security"] and "504" in operation["responses"]
+
+        for product, status, code in [
+            ("PROD-ERR", 503, "inventory_unavailable"),
+            ("PROD-SLOW", 504, "inventory_deadline"),
+        ]:
+            order = await client.post(
+                ORDERS, json={"items": [{**ITEM, "product_id": product}]}, headers=owner
+            )
+            assert_error(
+                await client.get(
+                    f"{order.headers['Location']}/inventory", headers=owner
+                ),
+                status,
+                code,
+            )
+        order = await client.post(
+            ORDERS,
+            json={"items": [{**ITEM, "product_id": f"OVER-{i}"} for i in range(4)]},
+            headers=owner,
+        )
+        seen.clear()
+        assert_error(
+            await client.get(f"{order.headers['Location']}/inventory", headers=owner),
+            422,
+            "invalid_inventory_batch",
+        )
+        assert seen == []

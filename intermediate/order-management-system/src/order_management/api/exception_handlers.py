@@ -18,9 +18,17 @@ from ..exceptions import (
     UserHasOrdersError,
     ValidationError,
 )
+from ..inventory.models import (
+    InventoryDeadlineError,
+    InventoryLimitError,
+    InventoryUnavailableError,
+)
 from ..schemas.contracts import ErrorResponse
 
 DOMAIN_ERRORS: dict[type[OrderManagementError], tuple[int, str]] = {
+    InventoryLimitError: (422, "invalid_inventory_batch"),
+    InventoryDeadlineError: (504, "inventory_deadline"),
+    InventoryUnavailableError: (503, "inventory_unavailable"),
     AuthenticationError: (401, "unauthorized"),
     InactiveUserError: (403, "forbidden"),
     NotFoundError: (404, "not_found"),

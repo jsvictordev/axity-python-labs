@@ -8,3 +8,6 @@ coverage.xml
 junit.xml
 coverage.json
 .hypothesis/
+artifacts/performance/
+*.prof
+*.pstats

@@ -19,6 +19,7 @@ from .exceptions import (
     ValidationError,
 )
 from .models import Order, OrderStatus, User
+from .performance_cli import add_commands, dispatch
 from .queries import (
     orders_by_status,
     orders_by_user,
@@ -81,6 +82,7 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     root.add_parser("seed")
+    add_commands(root)
     return parser
 
 
@@ -243,6 +245,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         logging.basicConfig(
             level=settings.log_level, format="%(levelname)s %(name)s: %(message)s"
         )
+        if args.command in {"inventory", "concurrency", "benchmark", "profile"}:
+            logging.getLogger("httpx").setLevel(logging.WARNING)
+            print(json.dumps(dispatch(args), ensure_ascii=False, indent=2))
+            return 0
         engine = make_engine(settings)
         try:
             factory = sessions(engine)

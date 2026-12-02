@@ -99,3 +99,32 @@ Content-Type: application/json
 ### Eliminar la orden pendiente independiente — 204
 DELETE {{api}}/orders/{{pendingOrder.response.body.$.id}}
 Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+
+### Crear orden para verificar inventario en Smocker
+# @name inventoryOrder
+POST {{api}}/orders
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"items":[
+  {"product_id":"PROD-001","product_name":"Keyboard","quantity":2,"unit_price":"50.00"},
+  {"product_id":"PROD-002","product_name":"Cable","quantity":5,"unit_price":"5.00"},
+  {"product_id":"PROD-001","product_name":"Keyboard","quantity":1,"unit_price":"50.00"},
+  {"product_id":"PROD-005","product_name":"Unknown","quantity":1,"unit_price":"2.00"},
+  {"product_id":"PROD-008","product_name":"Slow","quantity":1,"unit_price":"2.00"}
+]}
+
+### Disponibilidad parcial, SKU agrupados — 200
+GET {{api}}/orders/{{inventoryOrder.response.body.$.id}}/inventory
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
+
+### Inventario de orden ajena — 404
+GET {{api}}/orders/{{inventoryOrder.response.body.$.id}}/inventory
+Authorization: Bearer {{peerLogin.response.body.$.access_token}}
+
+### Inventario sin autenticación — 401
+GET {{api}}/orders/{{inventoryOrder.response.body.$.id}}/inventory
+
+### Verificar que la orden sigue igual
+GET {{api}}/orders/{{inventoryOrder.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.access_token}}
